@@ -24,6 +24,7 @@ import {
   X,
   BarChart3,
   Wand2,
+  BookmarkPlus,
 } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '@/app/store/hooks';
 import {
@@ -94,6 +95,32 @@ export function MainWindow() {
   const [regexError, setRegexError] = useState<string | null>(null);
   const [dateRange, setDateRange] = useState<'all' | 'today' | '7d'>('all');
   const [sourceAppFilter, setSourceAppFilter] = useState('');
+  const [savedFilters, setSavedFilters] = useState<
+    Array<{
+      id: string;
+      name: string;
+      dateRange: 'all' | 'today' | '7d';
+      sourceApp: string;
+      formatFilter: typeof ui.formatFilter;
+      searchQuery: string;
+      searchMode: typeof ui.searchMode;
+    }>
+  >(() => {
+    try {
+      const raw = window.localStorage.getItem('clipvault.savedFilters.v1');
+      return raw ? (JSON.parse(raw) as Array<{
+        id: string;
+        name: string;
+        dateRange: 'all' | 'today' | '7d';
+        sourceApp: string;
+        formatFilter: typeof ui.formatFilter;
+        searchQuery: string;
+        searchMode: typeof ui.searchMode;
+      }>) : [];
+    } catch {
+      return [];
+    }
+  });
   const [bulkIds, setBulkIds] = useState<string[]>([]);
   const [counts, setCounts] = useState({ pinned: 0, favorites: 0, trash: 0 });
   const [collections, setCollections] = useState<CollectionItem[]>([]);
@@ -638,6 +665,86 @@ export function MainWindow() {
                           </option>
                         ))}
                       </select>
+                    )}
+
+                    {/* Saved filter presets */}
+                    {savedFilters.map((preset) => (
+                      <span
+                        key={preset.id}
+                        className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--canvas)] px-2 py-0.5 text-[11px] text-[var(--muted)]"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDateRange(preset.dateRange);
+                            setSourceAppFilter(preset.sourceApp);
+                            dispatch(setFormatFilter(preset.formatFilter));
+                            dispatch(setSearchMode(preset.searchMode));
+                            dispatch(setSearchQuery(preset.searchQuery));
+                          }}
+                          className="cv-focus hover:text-[var(--primary)]"
+                          title="Apply saved filter"
+                        >
+                          {preset.name}
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Remove saved filter ${preset.name}`}
+                          onClick={() => {
+                            const next = savedFilters.filter((f) => f.id !== preset.id);
+                            setSavedFilters(next);
+                            try {
+                              window.localStorage.setItem('clipvault.savedFilters.v1', JSON.stringify(next));
+                            } catch {
+                              // ignore storage quota errors
+                            }
+                          }}
+                          className="hover:text-[var(--danger)]"
+                        >
+                          <X className="h-2.5 w-2.5" />
+                        </button>
+                      </span>
+                    ))}
+
+                    {(dateRange !== 'all' || sourceAppFilter || ui.formatFilter || ui.searchQuery.trim()) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const label =
+                            [
+                              ui.formatFilter ? formatKindLabel(ui.formatFilter) : '',
+                              sourceAppFilter || '',
+                              dateRange === 'today' ? 'Today' : dateRange === '7d' ? '7d' : '',
+                              ui.searchQuery.trim().slice(0, 14),
+                            ]
+                              .filter(Boolean)
+                              .join(' · ') || 'Saved filter';
+                          const next = [
+                            ...savedFilters,
+                            {
+                              id: String(Date.now()),
+                              name: label,
+                              dateRange,
+                              sourceApp: sourceAppFilter,
+                              formatFilter: ui.formatFilter,
+                              searchQuery: ui.searchQuery,
+                              searchMode: ui.searchMode,
+                            },
+                          ].slice(-6);
+                          setSavedFilters(next);
+                          try {
+                            window.localStorage.setItem('clipvault.savedFilters.v1', JSON.stringify(next));
+                          } catch {
+                            // ignore storage quota errors
+                          }
+                          toast('success', `Saved filter "${label}".`);
+                        }}
+                        className="cv-focus inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium text-[var(--primary)] hover:bg-[var(--primary-soft)]"
+                        title="Save current filter preset"
+                      >
+                        <BookmarkPlus className="h-3 w-3" />
+                        Save filter
+                      </button>
                     )}
                   </div>
 
