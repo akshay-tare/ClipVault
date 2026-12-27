@@ -1,12 +1,13 @@
 @import 'tailwindcss';
 
 :root {
-  --canvas: #101118;
-  --surface: #161923;
-  --raised: #202331;
-  --border: #35394a;
+  --canvas: #0b0c12;
+  --surface: #131520;
+  --raised: #1c1f2e;
+  --border: #2c3044;
   --primary: #8878fa;
   --primary-hover: #7665e8;
+  --primary-soft: rgba(136, 120, 250, 0.14);
   --text: #f3f4f6;
   --muted: #a1a5b6;
   --success: #4ade80;
@@ -28,4 +29,47 @@ body {
   background: var(--canvas);
   color: var(--text);
   -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+.bg-grid {
+  background-image:
+    linear-gradient(to right, rgba(136, 120, 250, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(136, 120, 250, 0.05) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.glow-violet {
+  background: radial-gradient(ellipse at center, rgba(136, 120, 250, 0.32) 0%, rgba(99, 76, 224, 0.12) 45%, transparent 72%);
+  filter: blur(72px);
+}
+
+.screenshot-frame {
+  border: 1px solid rgba(136, 120, 250, 0.28);
+  box-shadow:
+    0 30px 80px rgba(0, 0, 0, 0.65),
+    0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+}
+
+.keycap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-family: 'Cascadia Code', ui-monospace, Menlo, Consolas, monospace;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.cta-banner {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(136, 120, 250, 0.28), transparent 68%),
+    linear-gradient(180deg, rgba(28, 31, 46, 0.9), rgba(16, 17, 24, 0.98));
+  border: 1px solid rgba(136, 120, 250, 0.32);
 }
