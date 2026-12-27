@@ -64,7 +64,7 @@ let mockSettings: AppSettings = {
   maxTextBytes: 2 * 1024 * 1024,
   maxImageBytes: 25 * 1024 * 1024,
   trashExpiryDays: 7,
-  shortcutQuickPaste: 'Ctrl+Shift+V',
+  shortcutQuickPaste: 'Ctrl+Shift+Space',
   shortcutHistory: 'Ctrl+Shift+H',
   shortcutPinCurrent: 'Ctrl+Shift+P',
   shortcutToggleMonitoring: 'Ctrl+Shift+X',

@@ -47,7 +47,7 @@ fn show_main_window(app: &AppHandle) {
 
 fn setup_tray(app: &AppHandle, state: Arc<AppState>) -> tauri::Result<()> {
     let open_history = MenuItem::with_id(app, "open_history", "Open ClipVault", true, None::<&str>)?;
-    let open_qp = MenuItem::with_id(app, "open_qp", "Open Quick Paste (Ctrl+Shift+V)", true, None::<&str>)?;
+    let open_qp = MenuItem::with_id(app, "open_qp", "Open Quick Paste (Ctrl+Shift+Space)", true, None::<&str>)?;
     let toggle_pause =
         MenuItem::with_id(app, "toggle_pause", "Pause / Resume Monitoring", true, None::<&str>)?;
     let toggle_private =
