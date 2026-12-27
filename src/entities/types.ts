@@ -224,3 +224,35 @@ export interface VaultStatus {
   sqlcipherActive: boolean;
   error: string | null;
 }
+
+export interface TypeStat {
+  formatKind: FormatKind;
+  count: number;
+}
+
+export interface SourceAppStat {
+  appName: string;
+  count: number;
+}
+
+export interface DailyActivity {
+  dayLabel: string;
+  dayOffset: number;
+  count: number;
+}
+
+export interface UsageStats {
+  totalItems: number;
+  pinnedItems: number;
+  favoriteItems: number;
+  sensitiveItems: number;
+  totalCopies: number;
+  totalUses: number;
+  storageBytes: number;
+  capturedToday: number;
+  capturedLast7Days: number;
+  capturedLast30Days: number;
+  byType: TypeStat[];
+  topApps: SourceAppStat[];
+  dailyActivity: DailyActivity[];
+}

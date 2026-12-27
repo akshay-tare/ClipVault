@@ -22,6 +22,7 @@ import type {
   SnippetItem,
   StorageUsage,
   TransformKind,
+  UsageStats,
   VaultStatus,
 } from '@/entities/types';
 
@@ -466,6 +467,53 @@ export const ipc = {
       favoriteItems: active.filter((i) => i.summary.isFavorite).length,
       trashedItems: mockItems.length - active.length,
       quotaBytes: mockSettings.quotaMb * 1024 * 1024,
+    };
+  },
+
+  async getUsageStats(): Promise<UsageStats> {
+    if (isTauriRuntime()) return invoke('get_usage_stats');
+    const active = mockItems.filter((i) => i.summary.deletedAt === null);
+    const typeCounts = new Map<string, number>();
+    const appCounts = new Map<string, number>();
+    for (const item of active) {
+      typeCounts.set(item.summary.formatKind, (typeCounts.get(item.summary.formatKind) ?? 0) + 1);
+      const app = item.summary.sourceApp?.trim() || 'Unknown';
+      appCounts.set(app, (appCounts.get(app) ?? 0) + 1);
+    }
+    const dayMs = 86_400_000;
+    const startOfToday = Date.now() - (Date.now() % dayMs);
+    const dailyActivity = Array.from({ length: 14 }, (_, i) => {
+      const offset = i - 13;
+      const dayStart = startOfToday + offset * dayMs;
+      const dayEnd = dayStart + dayMs;
+      const count = active.filter(
+        (x) => x.summary.capturedAt >= dayStart && x.summary.capturedAt < dayEnd,
+      ).length;
+      return {
+        dayLabel: offset === 0 ? 'Today' : `${offset}d`,
+        dayOffset: offset,
+        count,
+      };
+    });
+    return {
+      totalItems: active.length,
+      pinnedItems: active.filter((i) => i.summary.isPinned).length,
+      favoriteItems: active.filter((i) => i.summary.isFavorite).length,
+      sensitiveItems: active.filter((i) => i.summary.isSensitive).length,
+      totalCopies: active.reduce((sum, i) => sum + i.summary.copyCount, 0),
+      totalUses: active.reduce((sum, i) => sum + i.summary.useCount, 0),
+      storageBytes: 42_000,
+      capturedToday: dailyActivity[13]?.count ?? 0,
+      capturedLast7Days: active.filter((i) => i.summary.capturedAt >= Date.now() - 7 * dayMs).length,
+      capturedLast30Days: active.filter((i) => i.summary.capturedAt >= Date.now() - 30 * dayMs).length,
+      byType: Array.from(typeCounts.entries())
+        .map(([formatKind, count]) => ({ formatKind: formatKind as UsageStats['byType'][number]['formatKind'], count }))
+        .sort((a, b) => b.count - a.count),
+      topApps: Array.from(appCounts.entries())
+        .map(([appName, count]) => ({ appName, count }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 8),
+      dailyActivity,
     };
   },
 

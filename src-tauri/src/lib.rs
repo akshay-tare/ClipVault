@@ -285,6 +285,7 @@ pub fn run() {
             commands::trash_delete_permanently,
             commands::trash_empty,
             commands::storage_usage,
+            commands::get_usage_stats,
             commands::backup_export,
             commands::backup_inspect,
             commands::backup_restore,

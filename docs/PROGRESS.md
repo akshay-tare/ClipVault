@@ -91,7 +91,7 @@ A living snapshot of what is done, what is verified, and what is still pending s
 ### Optional P2 Features
 
 - [ ] Offline OCR for captured image items
-- [ ] Local usage stats dashboard (100% offline)
+- [x] Local usage stats dashboard (100% offline — summary cards, 14-day capture chart, type breakdown, top source apps)
 - [ ] User-defined automation rules (auto-tag / transform / exclude rules)
 
 ---
