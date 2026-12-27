@@ -4,6 +4,13 @@ on:
   push:
     tags:
       - 'v*'
+  release:
+    types: [published]
+  workflow_dispatch:
+
+concurrency:
+  group: clipvault-release
+  cancel-in-progress: true
 
 permissions:
   contents: write
