@@ -70,6 +70,8 @@ export function SettingsView({
   const [confirmReset, setConfirmReset] = useState(false);
   const [backupPassphrase, setBackupPassphrase] = useState('');
   const [confirmCsvExport, setConfirmCsvExport] = useState(false);
+  const [editingShortcut, setEditingShortcut] = useState<string | null>(null);
+  const [shortcutDraft, setShortcutDraft] = useState('');
 
   useEffect(() => {
     void ipc.listExclusions().then(setExclusions);
@@ -453,26 +455,105 @@ export function SettingsView({
 
           {tab === 'shortcuts' && (
             <>
-              <Header title="Keyboard shortcuts" subtitle="Global hotkeys and conflict status." />
+              <Header
+                title="Keyboard shortcuts"
+                subtitle="Click Edit to record a new global hotkey. Changes re-register immediately."
+              />
               <Card>
                 <div className="divide-y divide-[var(--border)]">
-                  {shortcuts.map((s) => (
-                    <div key={s.action} className="flex items-center justify-between py-3">
-                      <div>
-                        <div className="font-medium capitalize text-[var(--text)]">
-                          {s.action.replace(/_/g, ' ')}
-                        </div>
-                        {s.error ? (
-                          <div className="text-[11.5px] text-[var(--danger)]">{s.error}</div>
-                        ) : (
-                          <div className="text-[11.5px] text-[var(--muted)]">
-                            {s.registered ? 'Registered' : 'Not registered'}
+                  {shortcuts.map((s) => {
+                    const isEditing = editingShortcut === s.action;
+                    const settingKey =
+                      s.action === 'quick_paste'
+                        ? 'shortcutQuickPaste'
+                        : s.action === 'history'
+                          ? 'shortcutHistory'
+                          : s.action === 'toggle_monitoring'
+                            ? 'shortcutToggleMonitoring'
+                            : null;
+                    return (
+                      <div key={s.action} className="flex items-center justify-between gap-3 py-3">
+                        <div>
+                          <div className="font-medium capitalize text-[var(--text)]">
+                            {s.action.replace(/_/g, ' ')}
                           </div>
-                        )}
+                          {s.error ? (
+                            <div className="text-[11.5px] text-[var(--danger)]">{s.error}</div>
+                          ) : (
+                            <div className="text-[11.5px] text-[var(--muted)]">
+                              {s.registered ? 'Registered' : 'Not registered'}
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {isEditing ? (
+                            <>
+                              <input
+                                type="text"
+                                readOnly
+                                autoFocus
+                                value={shortcutDraft}
+                                placeholder="Press keys…"
+                                onKeyDown={(e) => {
+                                  e.preventDefault();
+                                  if (e.key === 'Escape') {
+                                    setEditingShortcut(null);
+                                    return;
+                                  }
+                                  if (['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) return;
+                                  const parts: string[] = [];
+                                  if (e.ctrlKey || e.metaKey) parts.push('Ctrl');
+                                  if (e.shiftKey) parts.push('Shift');
+                                  if (e.altKey) parts.push('Alt');
+                                  const key = e.key === ' ' ? 'Space' : e.key.length === 1 ? e.key.toUpperCase() : e.key;
+                                  parts.push(key);
+                                  setShortcutDraft(parts.join('+'));
+                                }}
+                                className="cv-focus w-40 rounded-[6px] border border-[var(--primary)] bg-[var(--canvas)] px-2.5 py-1 font-mono text-[12px] text-[var(--text)]"
+                              />
+                              <Button
+                                size="sm"
+                                variant="primary"
+                                disabled={!shortcutDraft || !settingKey}
+                                onClick={() => {
+                                  if (settingKey && shortcutDraft) {
+                                    patch({ [settingKey]: shortcutDraft });
+                                    onToast('success', `Shortcut updated to ${shortcutDraft}.`);
+                                  }
+                                  setEditingShortcut(null);
+                                }}
+                              >
+                                Save
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => setEditingShortcut(null)}
+                              >
+                                Cancel
+                              </Button>
+                            </>
+                          ) : (
+                            <>
+                              <Keycap>{s.binding}</Keycap>
+                              {settingKey && (
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => {
+                                    setEditingShortcut(s.action);
+                                    setShortcutDraft(s.binding);
+                                  }}
+                                >
+                                  Edit
+                                </Button>
+                              )}
+                            </>
+                          )}
+                        </div>
                       </div>
-                      <Keycap>{s.binding}</Keycap>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </Card>
             </>

@@ -650,6 +650,27 @@ export const ipc = {
     };
   },
 
+  async changeVaultProtection(
+    targetMode: 'os_protected' | 'passphrase',
+    currentPassphrase?: string,
+    newPassphrase?: string,
+  ): Promise<VaultStatus> {
+    if (isTauriRuntime()) {
+      return invoke('vault_change_protection', {
+        targetMode,
+        currentPassphrase: currentPassphrase ?? null,
+        newPassphrase: newPassphrase ?? null,
+      });
+    }
+    return {
+      state: 'unlocked',
+      mode: targetMode,
+      generation: 4,
+      sqlcipherActive: false,
+      error: null,
+    };
+  },
+
   async subscribe(
     channel: 'history:changed' | 'monitoring:changed' | 'settings:changed',
     handler: (ev: RevisionEvent) => void,
