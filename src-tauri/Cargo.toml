@@ -28,7 +28,7 @@ directories = "5"
 base64 = "0.22"
 arboard = "3.4"
 image = { version = "0.25", default-features = false, features = ["png"] }
-aes-gcm = "0.10"
+aes-gcm = "0.11"
 argon2 = "0.5"
 hkdf = "0.12"
 sha2 = "0.10"
