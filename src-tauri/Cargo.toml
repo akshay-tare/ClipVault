@@ -1,6 +1,6 @@
 [package]
 name = "clipvault"
-version = "0.1.0"
+version = "0.1.1"
 description = "Ultra-fast, 100% local clipboard history manager with pinned snippets, search, regex filters, and instant paste hotkey."
 authors = ["ClipVault Contributors"]
 edition = "2021"
