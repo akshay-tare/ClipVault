@@ -86,7 +86,7 @@ A living snapshot of what is done, what is verified, and what is still pending s
 ### Release Signing & CI Maintenance
 
 - [ ] **Windows code-signing certificate** secret configured in GitHub Actions to eliminate SmartScreen warnings
-- [ ] **GitHub Actions Node.js 24 upgrade:** Update `actions/checkout`, `actions/setup-node`, `actions/upload-artifact`, and `pnpm/action-setup` from Node.js 20-targeted versions before runner deprecation
+- [x] **GitHub Actions Node.js 24 upgrade:** Updated `actions/checkout@v7`, `actions/setup-node@v7`, `pnpm/action-setup@v6`, `actions/upload-pages-artifact@v5`, and `actions/deploy-pages@v5` across `ci.yml`, `release.yml`, and `pages.yml`
 
 ### Optional P2 Features
 
