@@ -1,11 +1,19 @@
+/**
+ * @file First-run consent and privacy overview screen shown before clipboard monitoring starts.
+ */
 import { ShieldCheck, Lock, Keyboard, Check } from 'lucide-react';
 import { Button } from '@/shared/ui/Button';
 
+/** Props for the `OnboardingPage` component. */
 interface OnboardingPageProps {
   onEnable: () => void;
   onNotNow: () => void;
 }
 
+/**
+ * Explains ClipVault's local-only storage, encryption, and tray behavior, letting the user
+ * opt in to background clipboard capture or defer for now.
+ */
 export function OnboardingPage({ onEnable, onNotNow }: OnboardingPageProps) {
   return (
     <div className="flex h-full w-full items-center justify-center bg-[var(--canvas)] p-6">

@@ -1,3 +1,7 @@
+/**
+ * @file Multi-tab application Settings view covering General, Appearance, Clipboard,
+ * Keyboard Shortcuts, Privacy & Security, Storage & Retention, Backup & Restore, and About.
+ */
 import { useState, useEffect, type ReactNode } from 'react';
 import {
   Settings,
@@ -29,6 +33,7 @@ import { Button } from '@/shared/ui/Button';
 import { Toggle } from '@/shared/ui/Toggle';
 import { Keycap } from '@/shared/ui/Keycap';
 
+/** Props for the `SettingsView` container component. */
 interface SettingsViewProps {
   tab: SettingsTab;
   settings: AppSettings;
@@ -52,6 +57,10 @@ const TABS: Array<{ id: SettingsTab; label: string; icon: typeof Settings }> = [
   { id: 'about', label: 'About', icon: Info },
 ];
 
+/**
+ * Renders the Settings sub-navigation sidebar and the active configuration panel,
+ * including app exclusions, vault protection mode switching, shortcut recording, and encrypted backups.
+ */
 export function SettingsView({
   tab,
   settings,
@@ -78,6 +87,7 @@ export function SettingsView({
   const [newPw, setNewPw] = useState('');
   const [switchingMode, setSwitchingMode] = useState(false);
 
+  // Refresh dynamic backend metadata whenever the active tab or settings revision changes.
   useEffect(() => {
     void ipc.listExclusions().then(setExclusions);
     void ipc.getStorageUsage().then(setUsage);
@@ -106,6 +116,7 @@ export function SettingsView({
   };
 
   const handleExportBackup = async () => {
+    // Native save dialog and age encryption are only available in the Tauri desktop shell.
     if (!isTauriRuntime()) {
       onToast('info', 'Encrypted backup export is available in the desktop app.');
       return;
@@ -132,6 +143,7 @@ export function SettingsView({
   };
 
   const handleExportCsv = async () => {
+    // Native save dialog and file export require the Tauri desktop runtime.
     if (!isTauriRuntime()) {
       onToast('info', 'CSV export is available in the desktop app.');
       return;
@@ -152,6 +164,7 @@ export function SettingsView({
   };
 
   const handleRestoreBackup = async () => {
+    // Native open dialog and age decryption require the Tauri desktop runtime.
     if (!isTauriRuntime()) {
       onToast('info', 'Encrypted backup restore is available in the desktop app.');
       return;
@@ -835,6 +848,7 @@ export function SettingsView({
   );
 }
 
+/** Section header displaying a Settings panel title and subtitle. */
 function Header({ title, subtitle }: { title: string; subtitle: string }) {
   return (
     <div>
@@ -844,6 +858,7 @@ function Header({ title, subtitle }: { title: string; subtitle: string }) {
   );
 }
 
+/** Surface container grouping related Settings controls with optional heading text. */
 function Card({
   title,
   description,
@@ -866,6 +881,7 @@ function Card({
   );
 }
 
+/** Label, description, and aligned `Toggle` switch row used inside Settings cards. */
 function ToggleRow({
   title,
   description,
@@ -888,6 +904,7 @@ function ToggleRow({
   );
 }
 
+/** Compact metric tile displaying a storage or item count figure. */
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-[8px] border border-[var(--border)] bg-[var(--canvas)] p-3">
@@ -897,6 +914,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
+/** Bounded numeric input that only commits finite values within `[min, max]`. */
 function NumberField({
   label,
   value,

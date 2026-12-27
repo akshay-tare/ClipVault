@@ -1,3 +1,6 @@
+/**
+ * @file Maps clipboard `FormatKind` values to their corresponding Lucide icon.
+ */
 import {
   AlignLeft,
   Code2,
@@ -10,11 +13,15 @@ import {
 import type { FormatKind } from '@/entities/types';
 import { cn } from '@/shared/lib/cn';
 
+/** Props for the `FormatIcon` component. */
 interface FormatIconProps {
   kind: FormatKind;
   className?: string;
 }
 
+/**
+ * Renders the icon representing a clipboard entry's detected format type.
+ */
 export function FormatIcon({ kind, className }: FormatIconProps) {
   const cls = cn('h-4 w-4', className);
   switch (kind) {

@@ -1,9 +1,14 @@
+/**
+ * @file Local automation rules editor and list view for auto-skipping, pinning,
+ * favoriting, tagging, or transforming new clipboard captures.
+ */
 import { useCallback, useEffect, useState } from 'react';
 import { Pencil, Plus, ShieldCheck, Trash2, Wand2 } from 'lucide-react';
 import type { AutomationRule, AutomationRuleInput, TransformKind } from '@/entities/types';
 import { ipc } from '@/shared/ipc/client';
 import { Toggle } from '@/shared/ui/Toggle';
 
+/** Props for the `RulesView` management screen. */
 interface RulesViewProps {
   onToast: (kind: 'info' | 'success' | 'error', text: string) => void;
 }
@@ -46,6 +51,10 @@ const EMPTY_FORM: AutomationRuleInput = {
   priority: 100,
 };
 
+/**
+ * Renders the Automation Rules manager with quick presets, priority-ordered rule cards,
+ * enable/disable toggles, and an inline create/edit form.
+ */
 export function RulesView({ onToast }: RulesViewProps) {
   const [rules, setRules] = useState<AutomationRule[]>([]);
   const [loading, setLoading] = useState(true);
@@ -448,6 +457,7 @@ export function RulesView({ onToast }: RulesViewProps) {
   );
 }
 
+/** Small pill label displaying a rule condition or action summary. */
 function Badge({
   text,
   accent = false,

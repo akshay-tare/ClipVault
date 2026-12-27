@@ -1,3 +1,8 @@
+/**
+ * @file Primary desktop workspace shell for ClipVault.
+ * Coordinates sidebar navigation, collections, vault lock gating, onboarding consent,
+ * live IPC event subscriptions, debounced history loading, and the responsive Inspector drawer.
+ */
 import { useCallback, useEffect, useState } from 'react';
 import {
   Clock,
@@ -71,6 +76,10 @@ const NAV_TYPES: Array<{ id: NavSection; label: string; icon: typeof AlignLeft }
   { id: 'type:file_ref', label: 'Files', icon: File },
 ];
 
+/**
+ * Renders the full ClipVault main window: sidebar, active feature view, optional inspector
+ * pane/drawer, status bar, vault-lock overlay, onboarding gate, and toast banner.
+ */
 export function MainWindow() {
   const dispatch = useAppDispatch();
   const ui = useAppSelector((s) => s.ui);
@@ -100,7 +109,7 @@ export function MainWindow() {
   const isRules = ui.activeNav === 'rules';
   const isStats = ui.activeNav === 'stats';
 
-  // Apply theme & reduced motion
+  // Apply resolved theme (`dark`/`light`) and reduced-motion class to `<html>`.
   useEffect(() => {
     if (!settings) return;
     const root = document.documentElement;
@@ -114,7 +123,7 @@ export function MainWindow() {
     root.classList.toggle('reduced-motion', settings.reducedMotion);
   }, [settings]);
 
-  // Auto-dismiss toast
+  // Auto-dismiss transient toast notifications after 3 seconds.
   useEffect(() => {
     if (!ui.toast) return;
     const t = window.setTimeout(() => dispatch(clearToast()), 3000);
@@ -220,6 +229,7 @@ export function MainWindow() {
     void refreshMeta();
   }, [refreshMeta]);
 
+  // Debounce list reloads by 60 ms so rapid typing or filter toggles coalesce into one IPC call.
   useEffect(() => {
     const timer = window.setTimeout(() => {
       void loadList();
@@ -227,7 +237,7 @@ export function MainWindow() {
     return () => window.clearTimeout(timer);
   }, [loadList]);
 
-  // Subscribe to native revision invalidations
+  // Subscribe to native Tauri revision events so changes from Quick Paste or clipboard capture stay in sync.
   useEffect(() => {
     const unsubs = [
       ipc.subscribe('history:changed', () => {
@@ -247,7 +257,7 @@ export function MainWindow() {
     };
   }, [loadList, refreshMeta]);
 
-  // Load selected item detail
+  // Load full content for the selected item; `cancelled` guards against stale out-of-order responses.
   useEffect(() => {
     if (!ui.selectedItemId || isSettings) {
       setDetail(null);
@@ -288,6 +298,7 @@ export function MainWindow() {
     );
   }
 
+  // Gate the entire workspace behind the lock screen whenever the encrypted vault is locked.
   if (vaultStatus?.state === 'locked') {
     return (
       <div className="flex h-full w-full items-center justify-center bg-[var(--canvas)] p-6">
@@ -333,6 +344,7 @@ export function MainWindow() {
     );
   }
 
+  // Show first-run privacy consent screen before capturing clipboard data.
   if (!settings.consentGranted && !onboardingDismissed) {
     return (
       <OnboardingPage
@@ -728,6 +740,7 @@ export function MainWindow() {
               />
             </div>
 
+            {/* Fixed side-by-side Inspector pane on wide viewports (>= 1024 px) */}
             <div className="hidden w-[380px] shrink-0 lg:block xl:w-[420px]">
               <ItemInspector
                 detail={detail}
@@ -764,7 +777,7 @@ export function MainWindow() {
               />
             </div>
 
-            {/* Narrow-window closable Inspector drawer (< 1024 px) */}
+            {/* Responsive overlay Inspector drawer on narrow windows (< 1024 px) */}
             {ui.selectedItemId && detail && (
               <div className="fixed inset-y-0 right-0 z-40 w-[min(420px,92vw)] shadow-[var(--shadow)] lg:hidden">
                 <button

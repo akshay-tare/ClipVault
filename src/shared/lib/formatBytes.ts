@@ -1,3 +1,10 @@
+/**
+ * @file Human-readable binary byte size formatter.
+ */
+
+/**
+ * Formats a byte count into B, KB, MB, or GB using 1024-based units.
+ */
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   const kb = bytes / 1024;

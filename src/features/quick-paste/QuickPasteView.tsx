@@ -1,3 +1,6 @@
+/**
+ * @file Floating Quick Paste popup window optimized for keyboard-first lookup and instant pasting.
+ */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Search,
@@ -24,6 +27,11 @@ import { Keycap } from '@/shared/ui/Keycap';
 
 type QuickTab = 'recent' | 'pinned' | 'favorites';
 
+/**
+ * Renders the compact Quick Paste popup with debounced literal/regex search,
+ * Recent/Pinned/Favorites tabs, live preview pane, and keyboard shortcuts
+ * (`↑`/`↓`, `Enter`, `Alt+1`–`9`, `Esc`).
+ */
 export function QuickPasteView() {
   const [tab, setTab] = useState<QuickTab>('recent');
   const [format, setFormat] = useState<FormatKind | null>(null);
@@ -71,6 +79,7 @@ export function QuickPasteView() {
     }
   }, [tab, format, query, regexMode]);
 
+  // Debounce search/filter reloads by 60 ms to avoid firing an IPC call on every keystroke.
   useEffect(() => {
     const timer = window.setTimeout(() => {
       void load();
@@ -78,6 +87,7 @@ export function QuickPasteView() {
     return () => window.clearTimeout(timer);
   }, [load]);
 
+  // Initial status fetch, auto-focus search input, and subscribe to live history updates.
   useEffect(() => {
     void ipc.getMonitoringStatus().then(setStatus);
     searchRef.current?.focus();
@@ -114,6 +124,7 @@ export function QuickPasteView() {
     }
   }, []);
 
+  // Keyboard navigation: Esc clears query then hides popup; arrows move selection; Enter and Alt+1..9 paste.
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {

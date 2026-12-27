@@ -1,3 +1,8 @@
+/**
+ * @file Typed IPC client wrapping Tauri backend commands and event channels.
+ * When running outside the Tauri desktop shell (e.g. Vite browser preview), every
+ * method transparently falls back to an in-memory mock dataset so the UI remains interactive.
+ */
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
@@ -28,10 +33,17 @@ import type {
   VaultStatus,
 } from '@/entities/types';
 
+/**
+ * Returns `true` when executing inside the native Tauri webview runtime.
+ */
 export function isTauriRuntime(): boolean {
   return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 }
 
+/**
+ * Resolves which window surface (`main` or `quick-paste`) is currently loaded.
+ * In browser preview mode, falls back to the `?window=quick-paste` query parameter.
+ */
 export function getWindowLabel(): 'main' | 'quick-paste' {
   if (!isTauriRuntime()) {
     const params = new URLSearchParams(window.location.search);
@@ -43,6 +55,7 @@ export function getWindowLabel(): 'main' | 'quick-paste' {
 
 // ---------------------------------------------------------------------------
 // In-memory browser preview fallback (never persisted to localStorage)
+// Used strictly when `isTauriRuntime()` is false so developers can preview UI states.
 // ---------------------------------------------------------------------------
 const now = Date.now();
 let mockRevision = 1;
@@ -215,6 +228,7 @@ const mockItems: MockRecord[] = [
 
 const listeners = new Map<string, Set<(ev: RevisionEvent) => void>>();
 
+/** Emits a synthetic revision event to in-memory browser-preview subscribers. */
 function notifyMock(channel: string, reason: string) {
   mockRevision += 1;
   const set = listeners.get(channel);
@@ -223,6 +237,7 @@ function notifyMock(channel: string, reason: string) {
   }
 }
 
+/** Applies filter and sort rules to the in-memory mock records for browser preview mode. */
 function filterMock(filters: HistoryFilter, trashed: boolean) {
   let list = mockItems.filter((i) => (trashed ? i.summary.deletedAt !== null : i.summary.deletedAt === null));
   if (filters.pinnedOnly) list = list.filter((i) => i.summary.isPinned);
@@ -243,13 +258,18 @@ function filterMock(filters: HistoryFilter, trashed: boolean) {
   return list;
 }
 
+/**
+ * Unified IPC API used by React components to invoke backend commands and subscribe to events.
+ */
 export const ipc = {
+  /** Fetches a paginated slice of non-trashed clipboard history entries matching `filters`. */
   async listHistory(filters: HistoryFilter = {}): Promise<HistoryPage> {
     if (isTauriRuntime()) return invoke('history_list', { filters });
     const items = filterMock(filters, false).map((i) => i.summary);
     return { items, nextCursor: null, totalCount: items.length, revision: mockRevision };
   },
 
+  /** Fetches full content and metadata for a single clipboard item. */
   async getItem(itemId: string): Promise<ClipboardItemDetail> {
     if (isTauriRuntime()) return invoke('history_get', { itemId });
     const found = mockItems.find((i) => i.id === itemId);
@@ -257,6 +277,7 @@ export const ipc = {
     return found;
   },
 
+  /** Sets whether a clipboard item is pinned (protected from retention cleanup). */
   async pinItem(itemId: string, desired: boolean): Promise<number> {
     if (isTauriRuntime()) return invoke('history_pin', { itemId, desired });
     const found = mockItems.find((i) => i.id === itemId);
@@ -265,6 +286,7 @@ export const ipc = {
     return mockRevision;
   },
 
+  /** Sets whether a clipboard item is marked as a favorite. */
   async favoriteItem(itemId: string, desired: boolean): Promise<number> {
     if (isTauriRuntime()) return invoke('history_favorite', { itemId, desired });
     const found = mockItems.find((i) => i.id === itemId);
@@ -273,6 +295,7 @@ export const ipc = {
     return mockRevision;
   },
 
+  /** Soft-deletes the specified clipboard items by moving them into Trash. */
   async deleteItems(itemIds: string[]): Promise<number> {
     if (isTauriRuntime()) return invoke('history_delete', { itemIds });
     const ts = Date.now();
@@ -284,6 +307,7 @@ export const ipc = {
     return mockRevision;
   },
 
+  /** Moves all active unpinned clipboard items into Trash. */
   async clearUnpinned(): Promise<number> {
     if (isTauriRuntime()) return invoke('history_clear_unpinned');
     const ts = Date.now();
@@ -296,6 +320,7 @@ export const ipc = {
     return mockRevision;
   },
 
+  /** Searches clipboard history using literal substring or regex matching. */
   async searchItems(request: SearchRequest): Promise<SearchResult> {
     if (isTauriRuntime()) return invoke('search_items', { request });
     const q = request.query.trim();
@@ -330,6 +355,7 @@ export const ipc = {
     };
   },
 
+  /** Validates a regex pattern before running a regex search query. */
   async validateRegex(pattern: string, caseSensitive: boolean): Promise<RegexValidation> {
     if (isTauriRuntime()) return invoke('search_validate_regex', { pattern, caseSensitive });
     if (!pattern.trim()) return { valid: true, error: null };
@@ -341,6 +367,7 @@ export const ipc = {
     }
   },
 
+  /** Copies a clipboard item back to the system clipboard without triggering auto-paste. */
   async copyItem(itemId: string, mode: PasteMode = 'normal'): Promise<PasteResult> {
     if (isTauriRuntime()) return invoke('copy_item', { itemId, mode });
     const found = mockItems.find((i) => i.id === itemId);
@@ -350,6 +377,7 @@ export const ipc = {
     return { outcome: 'copied_fallback', message: 'Copied to clipboard.', revision: mockRevision };
   },
 
+  /** Copies an item and attempts to paste it into the previously focused application. */
   async pasteItem(itemId: string, mode: PasteMode = 'normal'): Promise<PasteResult> {
     if (isTauriRuntime()) return invoke('paste_item', { itemId, mode });
     await ipc.copyItem(itemId, mode);
@@ -360,6 +388,7 @@ export const ipc = {
     };
   },
 
+  /** Returns the current clipboard monitoring state, consent flag, and privacy mode flags. */
   async getMonitoringStatus(): Promise<MonitoringStatus> {
     if (isTauriRuntime()) return invoke('monitoring_status');
     return {
@@ -379,6 +408,7 @@ export const ipc = {
     };
   },
 
+  /** Pauses or resumes background clipboard capture. */
   async setPaused(paused: boolean): Promise<MonitoringStatus> {
     if (isTauriRuntime()) return invoke('monitoring_set_paused', { paused });
     mockPaused = paused;
@@ -386,6 +416,7 @@ export const ipc = {
     return ipc.getMonitoringStatus();
   },
 
+  /** Enables or disables temporary Private mode to stop saving new clipboard items. */
   async setPrivateMode(privateMode: boolean): Promise<MonitoringStatus> {
     if (isTauriRuntime()) return invoke('monitoring_set_private_mode', { privateMode });
     mockPrivate = privateMode;
@@ -393,11 +424,13 @@ export const ipc = {
     return ipc.getMonitoringStatus();
   },
 
+  /** Loads persisted application settings. */
   async getSettings(): Promise<AppSettings> {
     if (isTauriRuntime()) return invoke('settings_get');
     return { ...mockSettings, revision: mockRevision };
   },
 
+  /** Persists updated application settings and returns the saved revision. */
   async updateSettings(settings: AppSettings): Promise<AppSettings> {
     if (isTauriRuntime()) return invoke('settings_update', { settings });
     mockSettings = { ...settings };
@@ -406,6 +439,7 @@ export const ipc = {
     return { ...mockSettings, revision: mockRevision };
   },
 
+  /** Reports whether each global keyboard shortcut is currently registered with the OS. */
   async getShortcutStatuses(): Promise<ShortcutStatus[]> {
     if (isTauriRuntime()) return invoke('shortcuts_status');
     return [
@@ -415,11 +449,13 @@ export const ipc = {
     ];
   },
 
+  /** Lists all configured application privacy exclusions. */
   async listExclusions(): Promise<PrivacyExclusion[]> {
     if (isTauriRuntime()) return invoke('privacy_exclusions_list');
     return [...mockExclusions];
   },
 
+  /** Adds an application exclusion rule so copies from that app are ignored. */
   async addExclusion(appKey: string, displayName: string): Promise<PrivacyExclusion> {
     if (isTauriRuntime()) return invoke('privacy_exclusions_add', { appKey, displayName });
     const entry: PrivacyExclusion = {
@@ -434,6 +470,7 @@ export const ipc = {
     return entry;
   },
 
+  /** Removes an application privacy exclusion rule by ID. */
   async removeExclusion(id: number): Promise<number> {
     if (isTauriRuntime()) return invoke('privacy_exclusions_remove', { id });
     mockExclusions = mockExclusions.filter((e) => e.id !== id);
@@ -441,12 +478,14 @@ export const ipc = {
     return mockRevision;
   },
 
+  /** Lists soft-deleted clipboard items currently in Trash. */
   async listTrash(filters: HistoryFilter = {}): Promise<HistoryPage> {
     if (isTauriRuntime()) return invoke('trash_list', { filters });
     const items = filterMock(filters, true).map((i) => i.summary);
     return { items, nextCursor: null, totalCount: items.length, revision: mockRevision };
   },
 
+  /** Restores the specified items from Trash back into active history. */
   async restoreFromTrash(itemIds: string[]): Promise<number> {
     if (isTauriRuntime()) return invoke('trash_restore', { itemIds });
     for (const id of itemIds) {
@@ -457,6 +496,7 @@ export const ipc = {
     return mockRevision;
   },
 
+  /** Permanently deletes the specified items from Trash. */
   async deletePermanently(itemIds: string[]): Promise<number> {
     if (isTauriRuntime()) return invoke('trash_delete_permanently', { itemIds });
     for (const id of itemIds) {
@@ -467,6 +507,7 @@ export const ipc = {
     return mockRevision;
   },
 
+  /** Permanently removes all items currently in Trash. */
   async emptyTrash(): Promise<number> {
     if (isTauriRuntime()) return invoke('trash_empty');
     for (let i = mockItems.length - 1; i >= 0; i -= 1) {
@@ -476,6 +517,7 @@ export const ipc = {
     return mockRevision;
   },
 
+  /** Returns storage byte counts and active/pinned/trashed item totals. */
   async getStorageUsage(): Promise<StorageUsage> {
     if (isTauriRuntime()) return invoke('storage_usage');
     const active = mockItems.filter((i) => i.summary.deletedAt === null);
@@ -491,6 +533,7 @@ export const ipc = {
     };
   },
 
+  /** Computes offline usage statistics (daily activity, type breakdown, top source apps). */
   async getUsageStats(): Promise<UsageStats> {
     if (isTauriRuntime()) return invoke('get_usage_stats');
     const active = mockItems.filter((i) => i.summary.deletedAt === null);
@@ -538,22 +581,27 @@ export const ipc = {
     };
   },
 
+  /** Exports an age-encrypted backup archive to `destination`. Desktop runtime only. */
   async exportBackup(destination: string, passphrase: string): Promise<BackupSummary> {
     return invoke('backup_export', { destination, passphrase });
   },
 
+  /** Decrypts and reads metadata for a backup archive without restoring it. Desktop runtime only. */
   async inspectBackup(source: string, passphrase: string): Promise<BackupSummary> {
     return invoke('backup_inspect', { source, passphrase });
   },
 
+  /** Restores items from an age-encrypted backup archive. Desktop runtime only. */
   async restoreBackup(source: string, passphrase: string): Promise<BackupRestoreResult> {
     return invoke('backup_restore', { source, passphrase });
   },
 
+  /** Exports clipboard history to an unencrypted UTF-8 CSV file. Desktop runtime only. */
   async exportCsv(destination: string, includeSensitive = false): Promise<number> {
     return invoke('export_csv', { destination, includeSensitive });
   },
 
+  /** Permanently wipes all local history, trash, exclusions, and resets settings. */
   async fullReset(): Promise<number> {
     if (isTauriRuntime()) return invoke('data_full_reset');
     mockItems.splice(0, mockItems.length);
@@ -562,6 +610,7 @@ export const ipc = {
     return mockRevision;
   },
 
+  /** Queries the backend for OS capability support levels shown in Settings → About. */
   async getPlatformCapabilities(): Promise<PlatformCapabilities> {
     if (isTauriRuntime()) return invoke('platform_capabilities');
     return {
@@ -575,29 +624,35 @@ export const ipc = {
     };
   },
 
+  /** Hides the floating Quick Paste popup window. */
   async hideQuickPaste(): Promise<void> {
     if (isTauriRuntime()) await invoke('window_hide_quick_paste');
   },
 
+  /** Focuses or opens the full ClipVault main window. */
   async openMainWindow(): Promise<void> {
     if (isTauriRuntime()) await invoke('window_open_main');
   },
 
+  /** Lists all user-defined clipboard collections. */
   async listCollections(): Promise<CollectionItem[]> {
     if (isTauriRuntime()) return invoke('collections_list');
     return [];
   },
 
+  /** Creates a new named collection with an optional hex accent color. */
   async createCollection(name: string, color?: string): Promise<CollectionItem> {
     if (isTauriRuntime()) return invoke('collections_create', { name, color: color ?? null });
     return { id: String(Date.now()), name, color: color ?? null, itemCount: 0, createdAt: Date.now() };
   },
 
+  /** Deletes a collection by ID without deleting its assigned items. */
   async deleteCollection(id: string): Promise<number> {
     if (isTauriRuntime()) return invoke('collections_delete', { id });
     return mockRevision;
   },
 
+  /** Lists all saved reusable snippet templates. */
   async listSnippets(): Promise<SnippetItem[]> {
     if (isTauriRuntime()) return invoke('snippets_list');
     return [
@@ -614,6 +669,7 @@ export const ipc = {
     ];
   },
 
+  /** Creates or updates a snippet template and extracts its `{{variable}}` placeholders. */
   async upsertSnippet(input: {
     id?: string | null;
     title: string;
@@ -643,16 +699,19 @@ export const ipc = {
     };
   },
 
+  /** Deletes a snippet template by ID. */
   async deleteSnippet(id: string): Promise<number> {
     if (isTauriRuntime()) return invoke('snippets_delete', { id });
     return mockRevision;
   },
 
+  /** Renders a snippet template by replacing `{{key}}` tokens with values from `values`. */
   async renderSnippet(template: string, values: Record<string, string>): Promise<string> {
     if (isTauriRuntime()) return invoke('snippet_render', { template, values });
     return template.replace(/\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/g, (match, key: string) => values[key] ?? match);
   },
 
+  /** Runs a non-destructive text transformation (trim, case change, JSON format, URL clean). */
   async transformText(input: string, kind: TransformKind): Promise<string> {
     if (isTauriRuntime()) return invoke('transform_text', { input, kind });
     if (kind === 'trim') return input.trim();
@@ -661,36 +720,43 @@ export const ipc = {
     return input;
   },
 
+  /** Fetches the collection IDs currently assigned to a clipboard item. */
   async getItemCollections(itemId: string): Promise<string[]> {
     if (isTauriRuntime()) return invoke('item_collections_get', { itemId });
     return [];
   },
 
+  /** Assigns or removes a clipboard item from a collection. */
   async setItemCollection(itemId: string, collectionId: string, assigned: boolean): Promise<number> {
     if (isTauriRuntime()) return invoke('item_collection_set', { itemId, collectionId, assigned });
     return mockRevision;
   },
 
+  /** Fetches the custom tag strings attached to a clipboard item. */
   async getItemTags(itemId: string): Promise<string[]> {
     if (isTauriRuntime()) return invoke('item_tags_get', { itemId });
     return [];
   },
 
+  /** Attaches a tag string to a clipboard item. */
   async addItemTag(itemId: string, tag: string): Promise<number> {
     if (isTauriRuntime()) return invoke('item_tag_add', { itemId, tag });
     return mockRevision;
   },
 
+  /** Detaches a tag string from a clipboard item. */
   async removeItemTag(itemId: string, tag: string): Promise<number> {
     if (isTauriRuntime()) return invoke('item_tag_remove', { itemId, tag });
     return mockRevision;
   },
 
+  /** Lists all automation rules ordered by priority. */
   async listRules(): Promise<AutomationRule[]> {
     if (isTauriRuntime()) return invoke('rules_list');
     return [...mockRules];
   },
 
+  /** Creates or updates an automation rule and returns the saved record. */
   async upsertRule(rule: AutomationRuleInput): Promise<AutomationRule> {
     if (isTauriRuntime()) return invoke('rules_upsert', { rule });
     const ts = Date.now();
@@ -719,6 +785,7 @@ export const ipc = {
     return saved;
   },
 
+  /** Enables or disables an automation rule without modifying its conditions. */
   async toggleRule(id: string, enabled: boolean): Promise<number> {
     if (isTauriRuntime()) return invoke('rules_toggle', { id, enabled });
     const found = mockRules.find((r) => r.id === id);
@@ -727,6 +794,7 @@ export const ipc = {
     return mockRevision;
   },
 
+  /** Deletes an automation rule by ID. */
   async deleteRule(id: string): Promise<number> {
     if (isTauriRuntime()) return invoke('rules_delete', { id });
     const idx = mockRules.findIndex((r) => r.id === id);
@@ -735,6 +803,7 @@ export const ipc = {
     return mockRevision;
   },
 
+  /** Queries the current lock state and encryption mode of the local vault. */
   async getVaultStatus(): Promise<VaultStatus> {
     if (isTauriRuntime()) return invoke('vault_status');
     return {
@@ -746,6 +815,7 @@ export const ipc = {
     };
   },
 
+  /** Locks the local vault, pausing capture and hiding previews until unlocked. */
   async lockVault(): Promise<VaultStatus> {
     if (isTauriRuntime()) return invoke('vault_lock');
     return {
@@ -757,6 +827,7 @@ export const ipc = {
     };
   },
 
+  /** Unlocks the local vault using OS credentials or the supplied master passphrase. */
   async unlockVault(passphrase?: string): Promise<VaultStatus> {
     if (isTauriRuntime()) return invoke('vault_unlock', { passphrase: passphrase ?? null });
     return {
@@ -768,6 +839,7 @@ export const ipc = {
     };
   },
 
+  /** Switches vault key protection between OS-protected (DPAPI) and master passphrase modes. */
   async changeVaultProtection(
     targetMode: 'os_protected' | 'passphrase',
     currentPassphrase?: string,
@@ -789,6 +861,10 @@ export const ipc = {
     };
   },
 
+  /**
+   * Subscribes to backend revision-change events (`history:changed`, `monitoring:changed`, or `settings:changed`).
+   * Returns an async cleanup function that unregisters the listener.
+   */
   async subscribe(
     channel: 'history:changed' | 'monitoring:changed' | 'settings:changed',
     handler: (ev: RevisionEvent) => void,

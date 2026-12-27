@@ -1,11 +1,19 @@
+/**
+ * @file Reusable styled button primitive supporting visual variants and compact/default sizes.
+ */
 import type { ButtonHTMLAttributes } from 'react';
 import { cn } from '@/shared/lib/cn';
 
+/** Props for the shared `Button` component. */
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
   size?: 'sm' | 'md';
 }
 
+/**
+ * Renders an accessible button styled with ClipVault design tokens.
+ * Defaults to `type="button"` to avoid accidental form submissions.
+ */
 export function Button({
   variant = 'secondary',
   size = 'md',

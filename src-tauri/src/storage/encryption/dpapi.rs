@@ -1,6 +1,22 @@
+//! Platform-scoped OS secret protection for ClipVault's vault root key.
+//!
+//! On Windows, uses user-scoped DPAPI (`CryptProtectData` / `CryptUnprotectData`)
+//! without UI prompts so only the same OS user account can decrypt the key.
+//! Non-Windows platforms currently return [`CoreError::Unsupported`], directing
+//! callers to passphrase mode.
+
 use crate::core::error::{CoreError, CoreResult};
 use zeroize::Zeroizing;
 
+/// Protects `plaintext` with user-scoped Windows DPAPI.
+///
+/// Uses `CRYPTPROTECT_UI_FORBIDDEN` and never sets `CRYPTPROTECT_LOCAL_MACHINE`,
+/// ensuring the protected blob is bound to the current Windows user profile and
+/// never triggers unexpected OS dialogs.
+///
+/// # Errors
+/// Returns [`CoreError::PermissionRequired`] if `CryptProtectData` fails or
+/// returns a null buffer.
 #[cfg(target_os = "windows")]
 pub fn protect_user_secret(plaintext: &[u8]) -> CoreResult<Vec<u8>> {
     use windows_sys::Win32::Foundation::LocalFree;
@@ -16,6 +32,7 @@ pub fn protect_user_secret(plaintext: &[u8]) -> CoreResult<Vec<u8>> {
         cbData: 0,
         pbData: std::ptr::null_mut(),
     };
+    // Null-terminated UTF-16 description stored inside the DPAPI blob metadata.
     let desc: Vec<u16> = "ClipVault Vault Key\0".encode_utf16().collect();
 
     // User-scoped DPAPI (never CRYPTPROTECT_LOCAL_MACHINE)
@@ -35,6 +52,7 @@ pub fn protect_user_secret(plaintext: &[u8]) -> CoreResult<Vec<u8>> {
             "Windows DPAPI failed to protect vault key.".into(),
         ));
     }
+    // Copy into a Rust-owned Vec before freeing Windows' heap allocation via LocalFree.
     let bytes = unsafe { std::slice::from_raw_parts(output.pbData, output.cbData as usize) }.to_vec();
     unsafe {
         LocalFree(output.pbData as _);
@@ -42,6 +60,14 @@ pub fn protect_user_secret(plaintext: &[u8]) -> CoreResult<Vec<u8>> {
     Ok(bytes)
 }
 
+/// Unprotects a Windows DPAPI blob created by [`protect_user_secret`].
+///
+/// Returns the decrypted secret inside [`Zeroizing`] so it is wiped from memory
+/// when dropped.
+///
+/// # Errors
+/// Returns [`CoreError::PermissionRequired`] if `CryptUnprotectData` fails or
+/// returns a null buffer (for example, when run under a different user account).
 #[cfg(target_os = "windows")]
 pub fn unprotect_user_secret(ciphertext: &[u8]) -> CoreResult<Zeroizing<Vec<u8>>> {
     use windows_sys::Win32::Foundation::LocalFree;
@@ -78,9 +104,14 @@ pub fn unprotect_user_secret(ciphertext: &[u8]) -> CoreResult<Zeroizing<Vec<u8>>
     unsafe {
         LocalFree(output.pbData as _);
     }
+    // Wrap plaintext secret in Zeroizing so drop scrubs the heap allocation.
     Ok(Zeroizing::new(bytes))
 }
 
+/// Fallback stub on non-Windows platforms where OS keychain integration is not yet implemented.
+///
+/// # Errors
+/// Always returns [`CoreError::Unsupported`].
 #[cfg(not(target_os = "windows"))]
 pub fn protect_user_secret(_plaintext: &[u8]) -> CoreResult<Vec<u8>> {
     Err(CoreError::Unsupported(
@@ -89,6 +120,10 @@ pub fn protect_user_secret(_plaintext: &[u8]) -> CoreResult<Vec<u8>> {
     ))
 }
 
+/// Fallback stub on non-Windows platforms where OS keychain integration is not yet implemented.
+///
+/// # Errors
+/// Always returns [`CoreError::Unsupported`].
 #[cfg(not(target_os = "windows"))]
 pub fn unprotect_user_secret(_ciphertext: &[u8]) -> CoreResult<Zeroizing<Vec<u8>>> {
     Err(CoreError::Unsupported(
