@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ClipVault User Guide — Documentation</title>
+    <style>
+      :root,
+      :root[data-theme='dark'] {
+        --canvas: #101118;
+        --surface: #161923;
+        --raised: #202331;
+        --border: #35394a;
+        --primary: #8878fa;
+        --primary-soft: rgba(136, 120, 250, 0.14);
+        --text: #f3f4f6;
+        --muted: #a1a5b6;
+        --success: #4ade80;
+        --success-soft: rgba(74, 222, 128, 0.12);
+        --warning: #fbbf24;
+        --warning-soft: rgba(251, 191, 36, 0.12);
+        --shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      }
+
+      :root[data-theme='light'] {
+        --canvas: #f4f5fa;
+        --surface: #ffffff;
+        --raised: #e8ebf4;
+        --border: #d5d9e5;
+        --primary: #6550d9;
+        --primary-soft: rgba(101, 80, 217, 0.1);
+        --text: #161923;
+        --muted: #5d6273;
+        --success: #167344;
+        --success-soft: rgba(22, 115, 68, 0.1);
+        --warning: #926100;
+        --warning-soft: rgba(146, 97, 0, 0.1);
+        --shadow: 0 20px 50px rgba(22, 25, 35, 0.12);
+      }
+
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        background: var(--canvas);
+        color: var(--text);
+        font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
+        font-size: 14.5px;
+        line-height: 1.65;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      code, kbd, pre {
+        font-family: 'Cascadia Code', 'Fira Code', ui-monospace, Menlo, Consolas, monospace;
+      }
+
+      kbd {
+        display: inline-block;
+        padding: 2px 7px;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--text);
+        background: var(--raised);
+        border: 1px solid var(--border);
+        border-radius: 5px;
+        box-shadow: 0 1px 0 var(--border);
+      }
+
+      code {
+        background: var(--raised);
+        border: 1px solid var(--border);
+        border-radius: 5px;
+        padding: 1px 6px;
+        font-size: 12.5px;
+        color: var(--primary);
+      }
+
+      pre {
+        background: var(--canvas);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 14px 16px;
+        overflow-x: auto;
+        font-size: 12.5px;
+        line-height: 1.55;
+      }
+
+      pre code {
+        background: transparent;
+        border: none;
+        padding: 0;
+        color: var(--text);
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: 280px 1fr;
+        min-height: 100vh;
+      }
+
+      .sidebar {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow-y: auto;
+        background: var(--surface);
+        border-right: 1px solid var(--border);
+        padding: 22px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        text-decoration: none;
+        color: var(--text);
+        font-weight: 700;
+        font-size: 17px;
+        letter-spacing: -0.02em;
+      }
+
+      .brand-sub {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--primary);
+        background: var(--primary-soft);
+        padding: 2px 8px;
+        border-radius: 999px;
+        margin-left: auto;
+      }
+
+      .search-box {
+        width: 100%;
+        padding: 9px 12px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--canvas);
+        color: var(--text);
+        font-size: 13px;
+        outline: none;
+      }
+
+      .search-box:focus { border-color: var(--primary); }
+
+      .nav-group-label {
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+        margin: 8px 0 6px 8px;
+      }
+
+      .nav-link {
+        display: block;
+        padding: 7px 10px;
+        border-radius: 8px;
+        color: var(--muted);
+        text-decoration: none;
+        font-size: 13.5px;
+        font-weight: 500;
+        transition: background 120ms ease, color 120ms ease;
+      }
+
+      .nav-link:hover, .nav-link.active {
+        background: var(--primary-soft);
+        color: var(--primary);
+      }
+
+      .theme-btn {
+        margin-top: auto;
+        padding: 9px 12px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--raised);
+        color: var(--text);
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .theme-btn:hover { border-color: var(--primary); }
+
+      .main {
+        padding: 40px 56px 96px;
+        max-width: 980px;
+      }
+
+      .hero {
+        position: relative;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 36px 38px;
+        margin-bottom: 42px;
+        overflow: hidden;
+        box-shadow: var(--shadow);
+      }
+
+      .hero::before {
+        content: '';
+        position: absolute;
+        top: -80px;
+        right: -60px;
+        width: 280px;
+        height: 280px;
+        border-radius: 999px;
+        background: radial-gradient(circle, rgba(136, 120, 250, 0.28), transparent 70%);
+        pointer-events: none;
+      }
+
+      .hero-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--success);
+        background: var(--success-soft);
+        border: 1px solid rgba(74, 222, 128, 0.25);
+        padding: 4px 10px;
+        border-radius: 999px;
+        margin-bottom: 14px;
+      }
+
+      .hero h1 {
+        margin: 0 0 10px;
+        font-size: 34px;
+        letter-spacing: -0.025em;
+        line-height: 1.15;
+      }
+
+      .hero p {
+        margin: 0;
+        color: var(--muted);
+        max-width: 640px;
+        font-size: 15.5px;
+      }
+
+      .hero-stats {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        margin-top: 24px;
+      }
+
+      .stat-card {
+        background: var(--canvas);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px 14px;
+      }
+
+      .stat-card .val {
+        font-size: 18px;
+        font-weight: 700;
+        color: var(--primary);
+      }
+
+      .stat-card .lbl {
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      section {
+        margin-bottom: 46px;
+        scroll-margin-top: 24px;
+      }
+
+      h2 {
+        font-size: 23px;
+        letter-spacing: -0.02em;
+        margin: 0 0 12px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      h3 {
+        font-size: 16px;
+        margin: 20px 0 8px;
+        color: var(--text);
+      }
+
+      p { margin: 0 0 12px; }
+      ul, ol { margin: 0 0 14px; padding-left: 22px; }
+      li { margin-bottom: 6px; }
+
+      .card-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+        margin: 14px 0;
+      }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 16px 18px;
+      }
+
+      .card h4 {
+        margin: 0 0 6px;
+        font-size: 14.5px;
+        color: var(--text);
+      }
+
+      .card p {
+        margin: 0;
+        font-size: 13.5px;
+        color: var(--muted);
+      }
+
+      .callout {
+        border-radius: 10px;
+        padding: 14px 16px;
+        margin: 16px 0;
+        border: 1px solid var(--border);
+        font-size: 13.5px;
+      }
+
+      .callout.tip {
+        background: var(--primary-soft);
+        border-color: rgba(136, 120, 250, 0.35);
+      }
+
+      .callout.warn {
+        background: var(--warning-soft);
+        border-color: rgba(251, 191, 36, 0.35);
+      }
+
+      .callout strong {
+        display: block;
+        margin-bottom: 4px;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 14px 0 18px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        overflow: hidden;
+        font-size: 13.5px;
+      }
+
+      th, td {
+        text-align: left;
+        padding: 11px 14px;
+        border-bottom: 1px solid var(--border);
+        vertical-align: top;
+      }
+
+      th {
+        background: var(--raised);
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+
+      tr:last-child td { border-bottom: none; }
+
+      .footer {
+        margin-top: 56px;
+        padding-top: 20px;
+        border-top: 1px solid var(--border);
+        font-size: 12.5px;
+        color: var(--muted);
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .hidden { display: none !important; }
+
+      @media (max-width: 900px) {
+        .layout { grid-template-columns: 1fr; }
+        .sidebar { position: relative; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+        .main { padding: 28px 20px 64px; }
+        .hero-stats, .card-grid { grid-template-columns: 1fr; }
+      }
+
+      @media print {
+        .sidebar { display: none; }
+        .layout { grid-template-columns: 1fr; }
+        .main { padding: 0; max-width: 100%; }
+        .hero { box-shadow: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="layout">
+      <aside class="sidebar">
+        <a href="#top" class="brand">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="28" height="28" fill="none">
+            <rect x="18" y="14" width="32" height="40" rx="8" stroke="#6E56F8" stroke-width="4.5" opacity="0.72" />
+            <rect x="12" y="10" width="32" height="40" rx="8" fill="#161923" stroke="#8878FA" stroke-width="4.5" />
+            <rect x="20" y="6" width="16" height="9" rx="4.5" fill="#8878FA" />
+            <circle cx="28" cy="27" r="4.5" fill="#8878FA" />
+            <path d="M25.6 29.8h4.8l1.6 8.2H24l1.6-8.2Z" fill="#8878FA" />
+          </svg>
+          ClipVault
+          <span class="brand-sub">v0.1.0</span>
+        </a>
+
+        <input id="docSearch" class="search-box" type="search" placeholder="Filter sections…" aria-label="Filter documentation sections" />
+
+        <nav id="toc">
+          <div class="nav-group-label">Getting Started</div>
+          <a class="nav-link" href="#install">Installation &amp; Setup</a>
+          <a class="nav-link" href="#tour">Workspace Tour</a>
+          <a class="nav-link" href="#capture">Clipboard Capture</a>
+
+          <div class="nav-group-label">Everyday Workflow</div>
+          <a class="nav-link" href="#search">Search, Regex &amp; Filters</a>
+          <a class="nav-link" href="#quick-paste">Quick Paste Overlay</a>
+          <a class="nav-link" href="#organize">Pins, Collections &amp; Tags</a>
+          <a class="nav-link" href="#snippets">Snippets &amp; Templates</a>
+          <a class="nav-link" href="#transforms">Non-Destructive Transforms</a>
+
+          <div class="nav-group-label">Security &amp; Data</div>
+          <a class="nav-link" href="#security">Privacy &amp; Encryption</a>
+          <a class="nav-link" href="#backups">Retention &amp; Backups</a>
+
+          <div class="nav-group-label">Reference</div>
+          <a class="nav-link" href="#shortcuts">Keyboard Shortcuts</a>
+          <a class="nav-link" href="#faq">Troubleshooting &amp; FAQ</a>
+        </nav>
+
+        <button id="themeToggle" class="theme-btn" type="button">Switch to Light Theme</button>
+      </aside>
+
+      <main class="main" id="top">
+        <div class="hero">
+          <div class="hero-badge">● 100% Local · Encrypted with SQLCipher</div>
+          <h1>ClipVault User Guide</h1>
+          <p>
+            Copy anything. Find everything. Paste instantly. This guide covers installation,
+            daily workflows, regex search, snippets, Quick Paste, privacy controls, and encrypted
+            backups for ClipVault v0.1.0 on Windows x64.
+          </p>
+          <div class="hero-stats">
+            <div class="stat-card">
+              <div class="val">0.86 ms</div>
+              <div class="lbl">FTS5 literal search p95 (100k items)</div>
+            </div>
+            <div class="stat-card">
+              <div class="val">SQLCipher</div>
+              <div class="lbl">DB + FTS5 + DPAPI + AES-256-GCM</div>
+            </div>
+            <div class="stat-card">
+              <div class="val">.cvbak.age</div>
+              <div class="lbl">Mandatory encrypted backups</div>
+            </div>
+          </div>
+        </div>
+
+        <section id="install" data-keywords="install setup msi nsis sha256 consent first run windows">
+          <h2>1. Installation &amp; Setup</h2>
+          <p>ClipVault runs 100% offline on Windows 10 and Windows 11 (x64) with zero external runtime dependencies.</p>
+          <table>
+            <thead>
+              <tr><th>Installer</th><th>Size</th><th>Recommended Use</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>ClipVault_0.1.0_x64-setup.exe</code></td><td>3.50 MiB</td><td>Standard personal install (NSIS wizard)</td></tr>
+              <tr><td><code>ClipVault_0.1.0_x64_en-US.msi</code></td><td>4.68 MiB</td><td>Enterprise / Windows Installer deployments</td></tr>
+            </tbody>
+          </table>
+          <pre><code># Verify installer integrity against SHA256SUMS.txt
+Get-FileHash .\ClipVault_0.1.0_x64-setup.exe -Algorithm SHA256</code></pre>
+          <div class="callout tip">
+            <strong>First-Run Consent</strong>
+            Monitoring stays off until you explicitly click <em>Enable clipboard monitoring</em>. Closing the window hides ClipVault to the system tray so background capture continues—use <strong>Quit ClipVault</strong> in the tray menu to exit completely.
+          </div>
+        </section>
+
+        <section id="tour" data-keywords="workspace tour sidebar inspector status bar tray">
+          <h2>2. Workspace Tour</h2>
+          <div class="card-grid">
+            <div class="card">
+              <h4>Left Sidebar</h4>
+              <p>Switch between History, Pinned, Favorites, Snippets, Collections, content Types, Trash, and Settings.</p>
+            </div>
+            <div class="card">
+              <h4>Center History List</h4>
+              <p>Search bar, match-case (<code>Aa</code>), regex toggle (<code>.*</code>), type filter chips, sort menu, and date-grouped items.</p>
+            </div>
+            <div class="card">
+              <h4>Right Item Inspector</h4>
+              <p>Full preview, Paste/Copy, Pin/Favorite/Delete, Transforms, metadata, Collections, and Tags. Visible at window width ≥ 1024 px.</p>
+            </div>
+            <div class="card">
+              <h4>Bottom Status Strip</h4>
+              <p>Live monitoring state (Active / Paused / Private mode), 100% local badge, Lock button, item count, and shortcut hint.</p>
+            </div>
+          </div>
+          <p><strong>System tray:</strong> Left-click the tray icon to open and focus the full window directly. Right-click for <em>Open ClipVault</em>, <em>Open Quick Paste</em>, <em>Pause / Resume</em>, <em>Private Mode</em>, <em>Lock Vault</em>, and <em>Quit</em>.</p>
+        </section>
+
+        <section id="capture" data-keywords="capture text code url email image screenshot file explorer hdrop">
+          <h2>3. Clipboard Capture</h2>
+          <p>ClipVault listens for native Windows <code>WM_CLIPBOARDUPDATE</code> events and retries busy clipboard reads automatically.</p>
+          <table>
+            <thead>
+              <tr><th>Type</th><th>What Triggers It</th><th>Storage Behavior</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Text</strong></td><td>Unicode plain text</td><td>Exact whitespace &amp; casing preserved; BLAKE3 deduplicated</td></tr>
+              <tr><td><strong>Links / Email</strong></td><td>Single-line <code>http(s)://</code> URL or <code>a@b.c</code></td><td>Safe display; no remote previews fetched</td></tr>
+              <tr><td><strong>Code</strong></td><td>Valid JSON, CLI commands (<code>git</code>, <code>npm</code>, <code>cargo</code>, etc.), or score ≥ 2 on code markers</td><td>Non-destructive heuristic classification</td></tr>
+              <tr><td><strong>Images</strong></td><td><code>Win+Shift+S</code> screenshots, browser <em>Copy image</em>, Paint/Photos</td><td>Prioritized before text fallbacks; encrypted PNG (<code>CVE1</code>)</td></tr>
+              <tr><td><strong>File References</strong></td><td>Files copied in File Explorer (<code>CF_HDROP</code>)</td><td>Paths only; image refs also appear under <strong>Images</strong></td></tr>
+            </tbody>
+          </table>
+          <div class="callout warn">
+            <strong>File Explorer Image References</strong>
+            When you copy an image file from File Explorer, ClipVault keeps only its path (never duplicates file bytes) and shows a safe read-only preview thumbnail up to <strong>15 MB</strong>. If the original file is moved or deleted later, an amber warning explains that the preview is unavailable.
+          </div>
+        </section>
+
+        <section id="search" data-keywords="search fts5 regex filter sort case sensitive">
+          <h2>4. Search, Regex &amp; Filtering</h2>
+          <p>Press <kbd>Ctrl</kbd> + <kbd>F</kbd> anytime to focus search. Literal queries run on SQLite <strong>FTS5</strong> with substring fallback; toggle <kbd>Aa</kbd> for case sensitivity or <kbd>.*</kbd> for safe, bounded Rust regular expressions.</p>
+          <pre><code>^https://          # Find captured links
+invoice-[0-9]+     # Match invoice numbers
+TODO|FIXME         # Match either keyword</code></pre>
+          <p>Combine search with type chips, collection filters, and sorting (<em>Newest</em>, <em>Oldest</em>, <em>Recently used</em>, <em>Most used</em>). Invalid regex displays an inline error without clearing your previous valid results.</p>
+        </section>
+
+        <section id="quick-paste" data-keywords="quick paste overlay hotkey drag expand alt">
+          <h2>5. Quick Paste Overlay</h2>
+          <p>Press <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>V</kbd> from any app to summon the compact overlay:</p>
+          <ul>
+            <li>Switch between <strong>Recent</strong>, <strong>Pinned</strong>, and <strong>Favorites</strong> tabs or filter by <code>Code</code>, <code>Link</code>, or <code>Image</code>.</li>
+            <li>Drag the overlay by its top header bar, or click the <strong>expand</strong> button to jump to the full window.</li>
+            <li>Press <kbd>Enter</kbd> or <kbd>Alt</kbd> + <kbd>1–9</kbd> to hide the overlay, restore focus to your previous window, and dispatch paste. Protected/elevated windows fall back safely to copy + manual paste.</li>
+          </ul>
+        </section>
+
+        <section id="organize" data-keywords="pin favorite collection tag organization">
+          <h2>6. Pins, Favorites, Collections &amp; Tags</h2>
+          <ul>
+            <li><strong>Pins:</strong> Protected from automatic age and count cleanup.</li>
+            <li><strong>Favorites:</strong> Quick-access view (not exempt from cleanup unless also pinned).</li>
+            <li><strong>Collections:</strong> Create in the sidebar, assign in the Item Inspector, and click to filter History. Deleting a collection keeps all underlying clipboard items safe.</li>
+            <li><strong>Tags:</strong> Add or remove lowercase tags directly inside the Item Inspector.</li>
+          </ul>
+        </section>
+
+        <section id="snippets" data-keywords="snippets templates variables placeholder">
+          <h2>7. Snippets &amp; Template Variables</h2>
+          <p>Manage editable reusable templates under <strong>Snippets</strong> in the sidebar without affecting captured history. Wrap dynamic fields in double curly braces:</p>
+          <pre><code>Hi {{name}},
+
+Quick update on {{project}} — everything is on track.</code></pre>
+          <p>ClipVault auto-detects every <code>{{variable}}</code>, shows input boxes, and lets you copy the rendered result while preserving the original template.</p>
+        </section>
+
+        <section id="transforms" data-keywords="transform trim uppercase lowercase json url clean">
+          <h2>8. Non-Destructive Transforms</h2>
+          <p>Copy transformed text directly from the <strong>Item Inspector</strong> without modifying the original entry:</p>
+          <div class="card-grid">
+            <div class="card"><h4>Text Case &amp; Whitespace</h4><p><code>Trim</code>, <code>UPPER</code>, and <code>lower</code> transformations.</p></div>
+            <div class="card"><h4>JSON &amp; URL Cleanup</h4><p><code>Format JSON</code> pretty-printing and <code>Clean URL</code> (strips <code>utm_*</code>, <code>fbclid</code>, <code>gclid</code>, etc.).</p></div>
+          </div>
+        </section>
+
+        <section id="security" data-keywords="security privacy encryption sqlcipher dpapi aes gcm lock">
+          <h2>9. Privacy &amp; Encryption</h2>
+          <ul>
+            <li><strong>Database &amp; FTS5:</strong> Encrypted with <strong>SQLCipher</strong> (statically linked OpenSSL 4.1.0), memory-only temp stores, and fail-closed startup.</li>
+            <li><strong>Keys:</strong> 256-bit OS CSPRNG root key protected with <strong>Windows user-scoped DPAPI</strong> and separated via HKDF-SHA-256.</li>
+            <li><strong>Attachments:</strong> Per-object <strong>AES-256-GCM (<code>CVE1</code>)</strong> envelopes with unique 96-bit nonces and authenticated AAD.</li>
+            <li><strong>Privacy Controls:</strong> Private mode, pause/resume, OS confidential clipboard flags, per-app exclusions, strict unknown-source mode, best-effort credential detection, and <strong>Vault Lock</strong> (status bar &amp; tray).</li>
+          </ul>
+          <div class="callout warn">
+            <strong>Known Limits</strong>
+            ClipVault cannot control malware inside an unlocked OS session, Windows Clipboard History, screenshots, or swap/hibernation files. Locking hides previews and pauses capture without clearing another app's content on the system clipboard.
+          </div>
+        </section>
+
+        <section id="backups" data-keywords="backup restore age retention trash reset">
+          <h2>10. Retention, Trash &amp; Encrypted Backups</h2>
+          <p>Default limits (configurable in <strong>Settings → Storage &amp; Retention</strong>): <strong>30 days</strong>, <strong>10,000 unpinned items</strong>, <strong>1 GB quota</strong>, <strong>2 MB text / 25 MB PNG</strong>, and <strong>7-day trash expiry</strong>.</p>
+          <p>All backups in <strong>Settings → Backup &amp; Restore</strong> use mandatory <strong>standard <code>age</code> passphrase encryption</strong> (<code>.cvbak.age</code>). Enter a passphrase (min 8 chars) to export or restore; plaintext backups are disabled.</p>
+        </section>
+
+        <section id="shortcuts" data-keywords="keyboard shortcuts hotkeys reference">
+          <h2>11. Keyboard Shortcuts Reference</h2>
+          <table>
+            <thead>
+              <tr><th>Shortcut</th><th>Scope</th><th>Action</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>V</kbd></td><td>Global</td><td>Open / close Quick Paste</td></tr>
+              <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>H</kbd></td><td>Global</td><td>Open full History window</td></tr>
+              <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>X</kbd></td><td>Global</td><td>Pause / resume monitoring</td></tr>
+              <tr><td><kbd>Ctrl</kbd> + <kbd>F</kbd></td><td>Main window</td><td>Focus search box</td></tr>
+              <tr><td><kbd>↑</kbd> / <kbd>↓</kbd></td><td>Quick Paste</td><td>Move selection</td></tr>
+              <tr><td><kbd>Enter</kbd></td><td>Quick Paste</td><td>Paste selected item</td></tr>
+              <tr><td><kbd>Alt</kbd> + <kbd>1–9</kbd></td><td>Quick Paste</td><td>Paste numbered visible item</td></tr>
+              <tr><td><kbd>Esc</kbd></td><td>Quick Paste</td><td>Clear search or close overlay</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="faq" data-keywords="faq troubleshooting help missing file password">
+          <h2>12. Troubleshooting &amp; FAQ</h2>
+          <h3>Where is my local data stored?</h3>
+          <p>Inside <code>%LOCALAPPDATA%\clipvault\ClipVault\data\</code>, protected by SQLCipher and Windows user-scoped DPAPI.</p>
+          <h3>Can I recover a <code>.cvbak.age</code> backup without the passphrase?</h3>
+          <p>No. ClipVault has no cloud account, recovery server, or backdoor. Keep your backup passphrase stored safely.</p>
+          <h3>Why didn't auto-paste insert into an Administrator window?</h3>
+          <p>Windows prevents synthetic <kbd>Ctrl</kbd>+<kbd>V</kbd> into elevated windows. The item stays safely on your clipboard for manual paste.</p>
+        </section>
+
+        <footer class="footer">
+          <span>ClipVault v0.1.0 User Guide — Local-first encrypted clipboard manager</span>
+          <span>
+            Offline documentation ·
+            <a
+              href="https://buymeacoffee.com/akshaytare"
+              target="_blank"
+              rel="noopener noreferrer"
+              style="color: var(--primary); text-decoration: none; font-weight: 600;"
+            >☕ Buy Me a Coffee</a>
+          </span>
+        </footer>
+      </main>
+    </div>
+
+    <script>
+      const root = document.documentElement;
+      const toggle = document.getElementById('themeToggle');
+      toggle.addEventListener('click', () => {
+        const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next);
+        toggle.textContent = next === 'dark' ? 'Switch to Light Theme' : 'Switch to Dark Theme';
+      });
+
+      const search = document.getElementById('docSearch');
+      const sections = Array.from(document.querySelectorAll('main section'));
+      const links = Array.from(document.querySelectorAll('#toc .nav-link'));
+
+      search.addEventListener('input', () => {
+        const q = search.value.trim().toLowerCase();
+        sections.forEach((sec) => {
+          const hay = (sec.textContent + ' ' + (sec.dataset.keywords || '')).toLowerCase();
+          const show = !q || hay.includes(q);
+          sec.classList.toggle('hidden', !show);
+          const link = links.find((l) => l.getAttribute('href') === '#' + sec.id);
+          if (link) link.classList.toggle('hidden', !show);
+        });
+      });
+    </script>
+  </body>
+</html>

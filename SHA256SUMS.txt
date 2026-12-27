@@ -1,0 +1,2 @@
+886bcd915341264039fb31e7dc68a0899ce1c21848caaad84998fbe7544ca27b  ClipVault_0.1.0_x64_en-US.msi
+1acd0236ddf97c9ec00d42a0e897cca85cb325f9ba9e4ac44cb16d2b0668d834  ClipVault_0.1.0_x64-setup.exe

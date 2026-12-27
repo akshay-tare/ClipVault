@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ClipVault Developer Guide — Architecture &amp; API Reference</title>
+    <style>
+      :root,
+      :root[data-theme='dark'] {
+        --canvas: #101118;
+        --surface: #161923;
+        --raised: #202331;
+        --border: #35394a;
+        --primary: #8878fa;
+        --primary-soft: rgba(136, 120, 250, 0.14);
+        --text: #f3f4f6;
+        --muted: #a1a5b6;
+        --success: #4ade80;
+        --success-soft: rgba(74, 222, 128, 0.12);
+        --warning: #fbbf24;
+        --warning-soft: rgba(251, 191, 36, 0.12);
+        --shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      }
+      :root[data-theme='light'] {
+        --canvas: #f4f5fa;
+        --surface: #ffffff;
+        --raised: #e8ebf4;
+        --border: #d5d9e5;
+        --primary: #6550d9;
+        --primary-soft: rgba(101, 80, 217, 0.1);
+        --text: #161923;
+        --muted: #5d6273;
+        --success: #167344;
+        --success-soft: rgba(22, 115, 68, 0.1);
+        --warning: #926100;
+        --warning-soft: rgba(146, 97, 0, 0.1);
+        --shadow: 0 20px 50px rgba(22, 25, 35, 0.12);
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        background: var(--canvas);
+        color: var(--text);
+        font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
+        font-size: 14.5px;
+        line-height: 1.65;
+        -webkit-font-smoothing: antialiased;
+      }
+      code, pre { font-family: 'Cascadia Code', 'Fira Code', ui-monospace, Menlo, Consolas, monospace; }
+      code {
+        background: var(--raised);
+        border: 1px solid var(--border);
+        border-radius: 5px;
+        padding: 1px 6px;
+        font-size: 12px;
+        color: var(--primary);
+      }
+      pre {
+        background: var(--canvas);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 14px 16px;
+        overflow-x: auto;
+        font-size: 12.2px;
+        line-height: 1.55;
+      }
+      pre code { background: transparent; border: none; padding: 0; color: var(--text); }
+      .layout { display: grid; grid-template-columns: 280px 1fr; min-height: 100vh; }
+      .sidebar {
+        position: sticky; top: 0; height: 100vh; overflow-y: auto;
+        background: var(--surface); border-right: 1px solid var(--border);
+        padding: 22px 18px; display: flex; flex-direction: column; gap: 16px;
+      }
+      .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); font-weight: 700; font-size: 16.5px; }
+      .brand-sub { font-size: 10.5px; font-weight: 700; color: var(--primary); background: var(--primary-soft); padding: 2px 8px; border-radius: 999px; margin-left: auto; }
+      .search-box { width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--canvas); color: var(--text); font-size: 13px; outline: none; }
+      .search-box:focus { border-color: var(--primary); }
+      .nav-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 8px 0 6px 8px; }
+      .nav-link { display: block; padding: 7px 10px; border-radius: 8px; color: var(--muted); text-decoration: none; font-size: 13.5px; font-weight: 500; }
+      .nav-link:hover { background: var(--primary-soft); color: var(--primary); }
+      .theme-btn { margin-top: auto; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--raised); color: var(--text); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+      .main { padding: 40px 56px 96px; max-width: 1000px; }
+      .hero {
+        position: relative; background: var(--surface); border: 1px solid var(--border);
+        border-radius: 16px; padding: 34px 36px; margin-bottom: 40px; overflow: hidden; box-shadow: var(--shadow);
+      }
+      .hero::before {
+        content: ''; position: absolute; top: -80px; right: -60px; width: 300px; height: 300px;
+        background: radial-gradient(circle, rgba(136,120,250,0.28), transparent 70%); pointer-events: none;
+      }
+      .badge {
+        display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600;
+        color: var(--primary); background: var(--primary-soft); border: 1px solid rgba(136,120,250,0.3);
+        padding: 4px 10px; border-radius: 999px; margin-bottom: 12px;
+      }
+      .hero h1 { margin: 0 0 8px; font-size: 32px; letter-spacing: -0.025em; }
+      .hero p { margin: 0; color: var(--muted); max-width: 660px; }
+      .arch-box {
+        background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+        padding: 20px; margin: 16px 0; overflow-x: auto;
+      }
+      .arch-flow {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px;
+      }
+      .arch-node {
+        background: var(--canvas); border: 1px solid var(--border); border-radius: 9px;
+        padding: 10px 14px; text-align: center; min-width: 145px;
+      }
+      .arch-node strong { display: block; font-size: 13px; color: var(--text); }
+      .arch-node span { font-size: 11px; color: var(--muted); }
+      .arch-node.accent { border-color: var(--primary); background: var(--primary-soft); }
+      .arch-arrow { color: var(--primary); font-weight: 700; font-size: 18px; }
+      section { margin-bottom: 44px; scroll-margin-top: 24px; }
+      h2 { font-size: 22px; letter-spacing: -0.02em; margin: 0 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+      h3 { font-size: 15.5px; margin: 18px 0 8px; }
+      table { width: 100%; border-collapse: collapse; margin: 14px 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; font-size: 13.2px; }
+      th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+      th { background: var(--raised); font-size: 11.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+      tr:last-child td { border-bottom: none; }
+      .callout { border-radius: 10px; padding: 13px 16px; margin: 14px 0; border: 1px solid rgba(136,120,250,0.35); background: var(--primary-soft); font-size: 13.5px; }
+      .footer { margin-top: 52px; padding-top: 18px; border-top: 1px solid var(--border); font-size: 12.5px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+      .hidden { display: none !important; }
+      @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } .sidebar { position: relative; height: auto; border-right: none; border-bottom: 1px solid var(--border); } .main { padding: 28px 20px; } }
+    </style>
+  </head>
+  <body>
+    <div class="layout">
+      <aside class="sidebar">
+        <a href="#top" class="brand">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="28" height="28" fill="none">
+            <rect x="18" y="14" width="32" height="40" rx="8" stroke="#6E56F8" stroke-width="4.5" opacity="0.72" />
+            <rect x="12" y="10" width="32" height="40" rx="8" fill="#161923" stroke="#8878FA" stroke-width="4.5" />
+            <rect x="20" y="6" width="16" height="9" rx="4.5" fill="#8878FA" />
+            <circle cx="28" cy="27" r="4.5" fill="#8878FA" />
+            <path d="M25.6 29.8h4.8l1.6 8.2H24l1.6-8.2Z" fill="#8878FA" />
+          </svg>
+          ClipVault
+          <span class="brand-sub">DEV</span>
+        </a>
+        <input id="docSearch" class="search-box" type="search" placeholder="Filter sections…" aria-label="Filter developer docs" />
+        <nav id="toc">
+          <div class="nav-label">Architecture</div>
+          <a class="nav-link" href="#architecture">System Layers</a>
+          <a class="nav-link" href="#structure">Repository Layout</a>
+          <div class="nav-label">Core &amp; Security</div>
+          <a class="nav-link" href="#database">SQLCipher Schema</a>
+          <a class="nav-link" href="#encryption">Key Hierarchy &amp; Crypto</a>
+          <a class="nav-link" href="#native">Windows Capture &amp; Paste</a>
+          <div class="nav-label">Integration</div>
+          <a class="nav-link" href="#ipc">IPC Command Reference</a>
+          <a class="nav-link" href="#dev">Build, Test &amp; Benchmark</a>
+          <a class="nav-link" href="#adapters">Adding OS Adapters</a>
+        </nav>
+        <button id="themeToggle" class="theme-btn" type="button">Switch to Light Theme</button>
+      </aside>
+
+      <main class="main" id="top">
+        <div class="hero">
+          <div class="badge">Tauri 2 · React 19 · Rust · SQLCipher</div>
+          <h1>ClipVault Developer Guide</h1>
+          <p>Technical architecture, database migrations, cryptographic design, native Windows adapters, IPC contracts, and build/test workflows for ClipVault v0.1.0.</p>
+        </div>
+
+        <section id="architecture" data-keywords="architecture layers ipc tauri boundaries">
+          <h2>1. System Architecture</h2>
+          <div class="arch-box">
+            <div class="arch-flow">
+              <div class="arch-node accent"><strong>React Renderer</strong><span>src/ · Redux UI only</span></div>
+              <span class="arch-arrow">→</span>
+              <div class="arch-node"><strong>Typed IPC</strong><span>shared/ipc/client.ts</span></div>
+              <span class="arch-arrow">→</span>
+              <div class="arch-node"><strong>Commands</strong><span>src-tauri/src/commands/</span></div>
+              <span class="arch-arrow">→</span>
+              <div class="arch-node"><strong>Core Policies</strong><span>core/ · ports/</span></div>
+              <span class="arch-arrow">→</span>
+              <div class="arch-node accent"><strong>SQLCipher &amp; Win32</strong><span>storage/ · platform/</span></div>
+            </div>
+          </div>
+          <div class="callout">
+            <strong>Hard Security Boundaries:</strong> The renderer never touches SQLite, keys, or arbitrary paths. Events (<code>history:changed</code>, <code>monitoring:changed</code>, <code>settings:changed</code>) carry only <code>{ revision, reason }</code>—never clipboard payloads.
+          </div>
+        </section>
+
+        <section id="structure" data-keywords="repository structure folders modules">
+          <h2>2. Repository Layout</h2>
+          <pre><code>src/              # React 19, Midnight Violet tokens, features, shared/ipc/client.ts
+src-tauri/
+  capabilities/   # Per-window ACLs: main.json, quick-paste.json
+  migrations/     # Forward-only SQL migrations: 0001..0004
+  src/
+    app/state.rs  # AppState, VaultStateKind, generation counter
+    commands/     # Thin Tauri IPC handlers
+    contracts/    # DTOs, PublicError, RevisionEvent
+    core/         # classification, dedup, privacy, regex, settings, snippets, transforms
+    platform/     # windows.rs (WM_CLIPBOARDUPDATE, CF_HDROP, focus, SendInput), generic.rs
+    ports/        # FocusAdapter, PasteInputAdapter, ClipboardWatcher, Capabilities
+    storage/      # database.rs (SQLCipher), encryption/ (keys, envelope, dpapi, bootstrap), repository.rs
+    workers/      # capture_worker.rs
+  tests/          # core_integration, security_integration, benchmark_100k
+landing-page/     # Separate static marketing site
+.github/workflows/# ci.yml, release.yml</code></pre>
+        </section>
+
+        <section id="database" data-keywords="sqlcipher sqlite migrations fts5 schema">
+          <h2>3. SQLCipher Schema &amp; Migrations</h2>
+          <table>
+            <thead><tr><th>Migration</th><th>File</th><th>Tables</th></tr></thead>
+            <tbody>
+              <tr><td><code>0001</code></td><td><code>0001_initial_schema.sql</code></td><td><code>schema_migrations</code>, <code>source_apps</code>, <code>attachments</code>, <code>clipboard_items</code>, <code>item_payloads</code></td></tr>
+              <tr><td><code>0002</code></td><td><code>0002_search_index.sql</code></td><td><code>search_fts</code> (contentless FTS5), <code>search_index_map</code></td></tr>
+              <tr><td><code>0003</code></td><td><code>0003_preferences.sql</code></td><td><code>preferences</code>, <code>privacy_exclusions</code></td></tr>
+              <tr><td><code>0004</code></td><td><code>0004_p1_organization.sql</code></td><td><code>collections</code>, <code>item_collections</code>, <code>tags</code>, <code>item_tags</code>, <code>snippets</code></td></tr>
+            </tbody>
+          </table>
+          <p><code>open_encrypted_database</code> verifies <code>PRAGMA cipher_version</code>, applies the 256-bit hex key, sets <code>PRAGMA temp_store = MEMORY</code>, and checks <code>sqlite_master</code> before running migrations. Contentless FTS5 resets use <code>INSERT INTO search_fts(search_fts) VALUES('delete-all');</code>.</p>
+        </section>
+
+        <section id="encryption" data-keywords="encryption crypto dpapi aes gcm argon2id hkdf age">
+          <h2>4. Key Hierarchy &amp; Cryptography</h2>
+          <table>
+            <thead><tr><th>Component</th><th>Algorithm / Standard</th><th>Module</th></tr></thead>
+            <tbody>
+              <tr><td>Root key</td><td>256-bit OS CSPRNG, <code>Zeroize</code> on drop, redacted <code>Debug</code></td><td><code>encryption/keys.rs</code></td></tr>
+              <tr><td>Domain keys</td><td>HKDF-SHA-256 (<code>database</code>, <code>object</code>, <code>object-instance</code>)</td><td><code>encryption/keys.rs</code></td></tr>
+              <tr><td>OS protection</td><td>Windows user-scoped DPAPI (<code>CryptProtectData</code>)</td><td><code>encryption/dpapi.rs</code></td></tr>
+              <tr><td>Passphrase KDF</td><td>Argon2id (64 MiB, 3 passes, 4 lanes; bounded)</td><td><code>encryption/keys.rs</code></td></tr>
+              <tr><td>Database</td><td>SQLCipher + static OpenSSL 4.1.0</td><td><code>storage/database.rs</code></td></tr>
+              <tr><td>Attachments</td><td>AES-256-GCM (<code>CVE1</code>, 96-bit nonce, AAD)</td><td><code>encryption/envelope.rs</code></td></tr>
+              <tr><td>Backups</td><td>Standard <code>age</code> passphrase stream (<code>.cvbak.age</code>)</td><td><code>storage/repository.rs</code></td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="native" data-keywords="windows listener wm_clipboardupdate hdrop paste sendinput">
+          <h2>5. Windows Capture &amp; Paste Pipeline</h2>
+          <ul>
+            <li>Hidden <code>HWND_MESSAGE</code> window registered with <code>AddClipboardFormatListener</code> notifies the capture worker via <code>Condvar</code> on <code>WM_CLIPBOARDUPDATE</code>.</li>
+            <li><code>read_file_references()</code> retries <code>OpenClipboard</code> up to 5× (15 ms backoff); <code>last_seq</code> only advances on successful capture or explicit privacy gate skip.</li>
+            <li>Priority order: <code>CF_HDROP</code> file refs → <code>get_image()</code> (PNG, 64M-pixel cap) → <code>get_text()</code>.</li>
+            <li>Quick Paste hides, verifies/restores foreground target with <code>SetForegroundWindow</code>, and dispatches <code>Ctrl+V</code> via <code>SendInput</code> (with safe copy fallback).</li>
+          </ul>
+        </section>
+
+        <section id="ipc" data-keywords="ipc commands api dto errors">
+          <h2>6. IPC Command Reference</h2>
+          <table>
+            <thead><tr><th>Group</th><th>Commands</th></tr></thead>
+            <tbody>
+              <tr><td>History</td><td><code>history_list</code>, <code>history_get</code>, <code>history_pin</code>, <code>history_favorite</code>, <code>history_delete</code>, <code>history_clear_unpinned</code></td></tr>
+              <tr><td>Search</td><td><code>search_items</code>, <code>search_validate_regex</code></td></tr>
+              <tr><td>Reuse</td><td><code>copy_item</code>, <code>paste_item</code></td></tr>
+              <tr><td>Monitoring</td><td><code>monitoring_status</code>, <code>monitoring_set_paused</code>, <code>monitoring_set_private_mode</code></td></tr>
+              <tr><td>Settings</td><td><code>settings_get</code>, <code>settings_update</code>, <code>shortcuts_status</code>, <code>privacy_exclusions_*</code></td></tr>
+              <tr><td>Trash &amp; Storage</td><td><code>trash_list</code>, <code>trash_restore</code>, <code>trash_delete_permanently</code>, <code>trash_empty</code>, <code>storage_usage</code>, <code>data_full_reset</code></td></tr>
+              <tr><td>Backups</td><td><code>backup_export</code>, <code>backup_inspect</code>, <code>backup_restore</code> <em>(passphrase required)</em></td></tr>
+              <tr><td>Vault</td><td><code>vault_status</code>, <code>vault_lock</code>, <code>vault_unlock</code></td></tr>
+              <tr><td>P1 Org</td><td><code>collections_*</code>, <code>item_collections_get</code>, <code>item_collection_set</code>, <code>item_tags_*</code>, <code>snippets_*</code>, <code>snippet_render</code>, <code>transform_text</code></td></tr>
+              <tr><td>Platform</td><td><code>platform_capabilities</code>, <code>window_hide_quick_paste</code>, <code>window_open_main</code></td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="dev" data-keywords="build test benchmark cargo pnpm windows perl nasm">
+          <h2>7. Build, Test &amp; Benchmark</h2>
+          <pre><code># Prerequisites on Windows (for vendored OpenSSL / SQLCipher)
+winget install -e --id StrawberryPerl.StrawberryPerl
+winget install -e --id NASM.NASM
+
+# Frontend checks
+pnpm lint && pnpm typecheck && pnpm test && pnpm build
+
+# Rust core, SQLCipher security & 100k benchmark
+cd src-tauri
+cargo test --test core_integration --test security_integration
+cargo test --test benchmark_100k -- --nocapture
+
+# Desktop app & installers
+cd ..
+pnpm tauri dev
+pnpm tauri build</code></pre>
+        </section>
+
+        <section id="adapters" data-keywords="macos linux x11 wayland adapter keychain secret service">
+          <h2>8. Adding OS Adapters (macOS / Linux)</h2>
+          <ol>
+            <li>Implement <code>FocusAdapter</code>, <code>PasteInputAdapter</code>, <code>ClipboardWatcher</code>, and <code>PlatformCapabilitiesProvider</code> in <code>src-tauri/src/platform/</code>.</li>
+            <li>Add native key storage (macOS Keychain / Linux Secret Service) in <code>storage/encryption/</code> — fail closed, never add a plaintext fallback.</li>
+            <li>Select via <code>#[cfg(target_os = "...")]</code> in <code>src-tauri/src/platform/mod.rs</code> and verify X11 vs Wayland separately on Linux.</li>
+          </ol>
+        </section>
+
+        <footer class="footer">
+          <span>ClipVault v0.1.0 Developer Guide</span>
+          <span>
+            Offline docs ·
+            <a
+              href="https://buymeacoffee.com/akshaytare"
+              target="_blank"
+              rel="noopener noreferrer"
+              style="color: var(--primary); text-decoration: none; font-weight: 600;"
+            >☕ Buy Me a Coffee</a>
+          </span>
+        </footer>
+      </main>
+    </div>
+
+    <script>
+      const root = document.documentElement;
+      const toggle = document.getElementById('themeToggle');
+      toggle.addEventListener('click', () => {
+        const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next);
+        toggle.textContent = next === 'dark' ? 'Switch to Light Theme' : 'Switch to Dark Theme';
+      });
+      const search = document.getElementById('docSearch');
+      const sections = Array.from(document.querySelectorAll('main section'));
+      const links = Array.from(document.querySelectorAll('#toc .nav-link'));
+      search.addEventListener('input', () => {
+        const q = search.value.trim().toLowerCase();
+        sections.forEach((sec) => {
+          const hay = (sec.textContent + ' ' + (sec.dataset.keywords || '')).toLowerCase();
+          const show = !q || hay.includes(q);
+          sec.classList.toggle('hidden', !show);
+          const link = links.find((l) => l.getAttribute('href') === '#' + sec.id);
+          if (link) link.classList.toggle('hidden', !show);
+        });
+      });
+    </script>
+  </body>
+</html>
