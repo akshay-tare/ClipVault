@@ -184,9 +184,9 @@ ClipVault/
 
 | Platform | Status | Notes |
 | --- | --- | --- |
-| **Windows (x64)** | ✅ **Ready (`v0.1.0`)** | Native `WM_CLIPBOARDUPDATE`, `CF_HDROP`, DPAPI, SQLCipher, MSI & NSIS installers |
-| **macOS** | 🗓 Planned | Needs Keychain & Accessibility paste adapter verification |
-| **Linux (X11 / Wayland)** | 🗓 Planned | Needs Secret Service & compositor-specific verification |
+| **Windows (x64)** | ✅ **Ready (`v0.1.1`)** | Native `WM_CLIPBOARDUPDATE`, `CF_HDROP`, DPAPI, SQLCipher, MSI & NSIS installers |
+| **macOS (Universal)** | 🧪 **Beta (`v0.1.1`)** | `.dmg` & `.tar.gz` installers built; native Keychain & Accessibility paste verification pending |
+| **Linux (x86_64)** | 🧪 **Beta (`v0.1.1`)** | `.AppImage`, `.deb` & `.rpm` built; native Secret Service & X11/Wayland verification pending |
 
 ---
 
