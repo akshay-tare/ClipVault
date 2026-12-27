@@ -243,7 +243,7 @@ export function App() {
             <p className="mt-1 text-[13.5px] text-[var(--muted)]">Universal (Apple silicon &amp; Intel) · Beta · <code>.dmg</code></p>
             <div className="mt-6">
               <a
-                href="https://github.com/akshay-tare/ClipVault/releases/download/v0.1.1/ClipVault_0.1.1_universal.dmg"
+                href="https://github.com/akshay-tare/ClipVault/releases/download/v0.2.0/ClipVault_0.2.0_universal.dmg"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-[8px] border border-[var(--border)] bg-[var(--raised)] px-4 py-2 text-[13px] font-medium text-[var(--text)] hover:border-[var(--primary)]"
@@ -260,7 +260,7 @@ export function App() {
             <p className="mt-1 text-[13.5px] text-[var(--muted)]">x86_64 · Beta · <code>.AppImage</code>, <code>.deb</code>, <code>.rpm</code></p>
             <div className="mt-6">
               <a
-                href="https://github.com/akshay-tare/ClipVault/releases/download/v0.1.1/ClipVault_0.1.1_amd64.AppImage"
+                href="https://github.com/akshay-tare/ClipVault/releases/download/v0.2.0/ClipVault_0.2.0_amd64.AppImage"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-[8px] border border-[var(--border)] bg-[var(--raised)] px-4 py-2 text-[13px] font-medium text-[var(--text)] hover:border-[var(--primary)]"
