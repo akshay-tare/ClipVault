@@ -29,7 +29,7 @@ base64 = "0.22"
 arboard = "3.4"
 image = { version = "0.25", default-features = false, features = ["png"] }
 aes-gcm = "0.10"
-argon2 = "0.5"
+argon2 = "0.6"
 hkdf = "0.12"
 sha2 = "0.10"
 zeroize = { version = "1.8", features = ["derive"] }
