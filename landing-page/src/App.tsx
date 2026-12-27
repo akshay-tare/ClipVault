@@ -225,9 +225,15 @@ export function App() {
             <h3 className="text-[19px] font-semibold">Windows</h3>
             <p className="mt-1 text-[13.5px] text-[var(--muted)]">x64 · v0.1.0 · MSI (4.68 MiB) &amp; NSIS (3.50 MiB)</p>
             <div className="mt-6">
-              <span className="inline-flex items-center rounded-full bg-[var(--success)]/15 px-3 py-1 text-[12px] font-medium text-[var(--success)]">
-                Built &amp; Verified locally
-              </span>
+              <a
+                href="https://github.com/akshay-tare/ClipVault/releases/latest"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-[8px] bg-[var(--primary)] px-4 py-2 text-[13px] font-medium text-white hover:bg-[var(--primary-hover)]"
+              >
+                <Download className="h-4 w-4" />
+                Download from Releases
+              </a>
             </div>
           </div>
 
