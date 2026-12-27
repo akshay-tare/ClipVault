@@ -13,6 +13,9 @@ src-tauri/target/
 *.sqlite3-shm
 *.log
 
+# Private specs & design mockups (stored in private ClipVault-Docs repo)
+Reference/
+
 # IDE / OS
 .DS_Store
 Thumbs.db
