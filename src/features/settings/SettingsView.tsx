@@ -19,6 +19,7 @@ import type {
   PrivacyExclusion,
   ShortcutStatus,
   StorageUsage,
+  VaultStatus,
 } from '@/entities/types';
 import type { SettingsTab } from '@/app/store/uiSlice';
 import { ipc, isTauriRuntime } from '@/shared/ipc/client';
@@ -72,12 +73,17 @@ export function SettingsView({
   const [confirmCsvExport, setConfirmCsvExport] = useState(false);
   const [editingShortcut, setEditingShortcut] = useState<string | null>(null);
   const [shortcutDraft, setShortcutDraft] = useState('');
+  const [vaultStatus, setVaultStatus] = useState<VaultStatus | null>(null);
+  const [currentPw, setCurrentPw] = useState('');
+  const [newPw, setNewPw] = useState('');
+  const [switchingMode, setSwitchingMode] = useState(false);
 
   useEffect(() => {
     void ipc.listExclusions().then(setExclusions);
     void ipc.getStorageUsage().then(setUsage);
     void ipc.getPlatformCapabilities().then(setCapabilities);
     void ipc.getShortcutStatuses().then(setShortcuts);
+    void ipc.getVaultStatus().then(setVaultStatus);
   }, [tab, settings.revision]);
 
   const patch = (partial: Partial<AppSettings>) => {
@@ -327,14 +333,104 @@ export function SettingsView({
               </Card>
 
               <Card title="Data protection status">
-                <div className="flex items-start gap-3 text-[12.5px] text-[var(--muted)]">
-                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--success)]" />
-                  <p className="m-0">
-                    Local history, FTS5 search index, and metadata are encrypted at rest with
-                    SQLCipher. Attachments use per-object AES-256-GCM envelopes (CVE1), root keys
-                    are protected with Windows user-scoped DPAPI, and backups require age passphrase
-                    encryption.
-                  </p>
+                <div className="space-y-4">
+                  <div className="flex items-start gap-3 text-[12.5px] text-[var(--muted)]">
+                    <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--success)]" />
+                    <p className="m-0">
+                      Local history, FTS5 search index, and metadata are encrypted at rest with
+                      SQLCipher. Attachments use per-object AES-256-GCM envelopes (CVE1), root keys
+                      are protected with{' '}
+                      <strong className="text-[var(--text)]">
+                        {vaultStatus?.mode === 'passphrase'
+                          ? 'Master Passphrase (Argon2id)'
+                          : 'Windows user-scoped DPAPI'}
+                      </strong>
+                      , and backups require age passphrase encryption.
+                    </p>
+                  </div>
+
+                  {vaultStatus && (
+                    <div className="rounded-[9px] border border-[var(--border)] bg-[var(--canvas)] p-3.5">
+                      <div className="mb-2 flex items-center justify-between gap-2">
+                        <div className="text-[12.5px] font-semibold text-[var(--text)]">
+                          Unlock protection mode
+                        </div>
+                        <span className="rounded-full bg-[var(--primary-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--primary)]">
+                          {vaultStatus.mode === 'passphrase' ? 'Passphrase' : 'OS-protected'}
+                        </span>
+                      </div>
+
+                      {vaultStatus.mode === 'passphrase' ? (
+                        <div className="flex flex-wrap items-end gap-2">
+                          <input
+                            type="password"
+                            value={currentPw}
+                            onChange={(e) => setCurrentPw(e.target.value)}
+                            autoComplete="off"
+                            placeholder="Current passphrase"
+                            className="cv-focus min-w-[180px] flex-1 rounded-[7px] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-[12.5px] text-[var(--text)]"
+                          />
+                          <Button
+                            size="sm"
+                            disabled={switchingMode || !currentPw}
+                            onClick={() => {
+                              const cp = currentPw;
+                              setCurrentPw('');
+                              setSwitchingMode(true);
+                              void ipc
+                                .changeVaultProtection('os_protected', cp)
+                                .then((next) => {
+                                  setVaultStatus(next);
+                                  onToast('success', 'Switched to OS-protected (DPAPI) unlock.');
+                                })
+                                .catch((e) =>
+                                  onToast('error', e instanceof Error ? e.message : 'Mode switch failed.'),
+                                )
+                                .finally(() => setSwitchingMode(false));
+                            }}
+                          >
+                            Switch to OS-protected
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="flex flex-wrap items-end gap-2">
+                          <input
+                            type="password"
+                            value={newPw}
+                            onChange={(e) => setNewPw(e.target.value)}
+                            autoComplete="off"
+                            placeholder="New passphrase (min 8 chars)"
+                            className="cv-focus min-w-[180px] flex-1 rounded-[7px] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-[12.5px] text-[var(--text)]"
+                          />
+                          <Button
+                            size="sm"
+                            variant="primary"
+                            disabled={switchingMode || newPw.length < 8}
+                            onClick={() => {
+                              const np = newPw;
+                              setNewPw('');
+                              setSwitchingMode(true);
+                              void ipc
+                                .changeVaultProtection('passphrase', undefined, np)
+                                .then((next) => {
+                                  setVaultStatus(next);
+                                  onToast(
+                                    'success',
+                                    'Switched to Passphrase mode. You will need this passphrase to unlock.',
+                                  );
+                                })
+                                .catch((e) =>
+                                  onToast('error', e instanceof Error ? e.message : 'Mode switch failed.'),
+                                )
+                                .finally(() => setSwitchingMode(false));
+                            }}
+                          >
+                            Enable passphrase mode
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               </Card>
             </>

@@ -27,7 +27,7 @@ interface ItemInspectorProps {
   loading: boolean;
   isTrash: boolean;
   onCopy: (id: string) => void;
-  onPaste: (id: string) => void;
+  onPaste: (id: string, mode: 'normal' | 'plain_text') => void;
   onPin: (id: string, next: boolean) => void;
   onFavorite: (id: string, next: boolean) => void;
   onDelete: (id: string) => void;
@@ -226,15 +226,27 @@ export function ItemInspector({
 
         {/* Primary Actions */}
         {!isTrash && (
-          <div className="mt-4 grid grid-cols-2 gap-2.5">
-            <Button variant="primary" onClick={() => onPaste(summary.id)}>
-              <CornerDownLeft className="h-4 w-4" />
-              Paste
-            </Button>
-            <Button variant="secondary" onClick={() => onCopy(summary.id)}>
-              <Copy className="h-4 w-4" />
-              Copy
-            </Button>
+          <div className="mt-4 space-y-2">
+            <div className="grid grid-cols-2 gap-2.5">
+              <Button variant="primary" onClick={() => onPaste(summary.id, 'normal')}>
+                <CornerDownLeft className="h-4 w-4" />
+                Paste
+              </Button>
+              <Button variant="secondary" onClick={() => onCopy(summary.id)}>
+                <Copy className="h-4 w-4" />
+                Copy
+              </Button>
+            </div>
+            {summary.formatKind !== 'image' && summary.formatKind !== 'file_ref' && (
+              <Button
+                size="sm"
+                variant="ghost"
+                className="w-full border border-[var(--border)]/60"
+                onClick={() => onPaste(summary.id, 'plain_text')}
+              >
+                Paste as plain text
+              </Button>
+            )}
           </div>
         )}
 

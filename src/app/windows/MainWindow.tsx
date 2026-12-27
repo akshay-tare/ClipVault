@@ -77,6 +77,9 @@ export function MainWindow() {
   const [detail, setDetail] = useState<ClipboardItemDetail | null>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [regexError, setRegexError] = useState<string | null>(null);
+  const [dateRange, setDateRange] = useState<'all' | 'today' | '7d'>('all');
+  const [sourceAppFilter, setSourceAppFilter] = useState('');
+  const [bulkIds, setBulkIds] = useState<string[]>([]);
   const [counts, setCounts] = useState({ pinned: 0, favorites: 0, trash: 0 });
   const [collections, setCollections] = useState<CollectionItem[]>([]);
   const [activeCollectionId, setActiveCollectionId] = useState<string | null>(null);
@@ -136,11 +139,19 @@ export function MainWindow() {
     if (isSettings) return;
     setLoadingList(true);
     try {
+      const sinceMs =
+        dateRange === 'today'
+          ? new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()).getTime()
+          : dateRange === '7d'
+            ? Date.now() - 7 * 86_400_000
+            : undefined;
       const filters = {
         pinnedOnly: ui.activeNav === 'pinned' ? true : undefined,
         favoritesOnly: ui.activeNav === 'favorites' ? true : undefined,
         formatKinds: ui.formatFilter ? [ui.formatFilter] : undefined,
         collectionId: activeCollectionId ?? undefined,
+        sourceApp: sourceAppFilter || undefined,
+        sinceMs,
         sortBy: ui.sortBy,
         limit: 150,
       };
@@ -190,6 +201,8 @@ export function MainWindow() {
     ui.searchMode,
     ui.caseSensitive,
     activeCollectionId,
+    dateRange,
+    sourceAppFilter,
     toast,
   ]);
 
@@ -323,6 +336,14 @@ export function MainWindow() {
       />
     );
   }
+
+  const availableSources = Array.from(
+    new Set(items.map((i) => i.sourceApp).filter((s): s is string => Boolean(s))),
+  ).sort();
+
+  const toggleBulkId = (id: string) => {
+    setBulkIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
 
   const pageTitle = (() => {
     if (activeCollectionId) {
@@ -557,54 +578,141 @@ export function MainWindow() {
           <SnippetsView onToast={toast} />
         ) : (
           <div className="flex min-w-0 flex-1 overflow-hidden">
-            <HistoryView
-              title={pageTitle}
-              items={items}
-              totalCount={totalCount}
-              selectedId={ui.selectedItemId}
-              searchQuery={ui.searchQuery}
-              regexMode={ui.searchMode === 'regex'}
-              regexError={regexError}
-              caseSensitive={ui.caseSensitive}
-              formatFilter={ui.formatFilter}
-              sortBy={ui.sortBy}
-              isTrash={isTrash}
-              compact={settings.density === 'compact'}
-              loading={loadingList}
-              onSelect={(id) => dispatch(setSelectedItemId(id))}
-              onSearchChange={(q) => dispatch(setSearchQuery(q))}
-              onToggleRegex={() =>
-                dispatch(setSearchMode(ui.searchMode === 'regex' ? 'literal' : 'regex'))
-              }
-              onToggleCaseSensitive={() => dispatch(setCaseSensitive(!ui.caseSensitive))}
-              onFormatFilterChange={(k) => dispatch(setFormatFilter(k))}
-              onSortChange={(s) => dispatch(setSortBy(s))}
-              onResetFilters={() => dispatch(resetFilters())}
-              onPin={(id, next) =>
-                void ipc.pinItem(id, next).then(() => {
-                  toast('success', next ? 'Pinned item.' : 'Unpinned item.');
-                })
-              }
-              onFavorite={(id, next) => void ipc.favoriteItem(id, next)}
-              onDelete={(id) =>
-                void ipc.deleteItems([id]).then(() => {
-                  if (ui.selectedItemId === id) dispatch(setSelectedItemId(null));
-                  toast('info', 'Moved item to Trash.');
-                })
-              }
-              onEmptyTrash={() =>
-                void ipc.emptyTrash().then(() => {
-                  dispatch(setSelectedItemId(null));
-                  toast('success', 'Trash emptied.');
-                })
-              }
-              onClearUnpinned={() =>
-                void ipc.clearUnpinned().then(() => {
-                  dispatch(setSelectedItemId(null));
-                  toast('info', 'Moved unpinned items to Trash.');
-                })
-              }
-            />
+            <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+              {/* Date & Source quick filter strip + Bulk action bar */}
+              {!isTrash && (
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)]/60 bg-[var(--surface)]/40 px-5 py-1.5 text-[11.5px]">
+                  <div className="flex items-center gap-1.5">
+                    {(['all', 'today', '7d'] as const).map((r) => (
+                      <button
+                        key={r}
+                        type="button"
+                        onClick={() => setDateRange(r)}
+                        className={cn(
+                          'cv-focus rounded-full px-2.5 py-0.5 font-medium transition-colors',
+                          dateRange === r
+                            ? 'bg-[var(--primary-soft)] text-[var(--primary)]'
+                            : 'text-[var(--muted)] hover:bg-[var(--raised)] hover:text-[var(--text)]',
+                        )}
+                      >
+                        {r === 'all' ? 'All time' : r === 'today' ? 'Today' : 'Last 7 days'}
+                      </button>
+                    ))}
+                    {availableSources.length > 0 && (
+                      <select
+                        aria-label="Filter by source app"
+                        value={sourceAppFilter}
+                        onChange={(e) => setSourceAppFilter(e.target.value)}
+                        className="cv-focus ml-1 rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] px-2 py-0.5 text-[11.5px] text-[var(--text)]"
+                      >
+                        <option value="">All apps</option>
+                        {availableSources.map((src) => (
+                          <option key={src} value={src}>
+                            {src}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </div>
+
+                  {bulkIds.length > 0 && (
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium text-[var(--primary)]">
+                        {bulkIds.length} selected
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void Promise.all(bulkIds.map((id) => ipc.pinItem(id, true))).then(() => {
+                            toast('success', `Pinned ${bulkIds.length} items.`);
+                            setBulkIds([]);
+                          });
+                        }}
+                        className="cv-focus rounded bg-[var(--raised)] px-2 py-0.5 font-medium text-[var(--text)] hover:text-[var(--primary)]"
+                      >
+                        Pin
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void ipc.deleteItems(bulkIds).then(() => {
+                            toast('info', `Moved ${bulkIds.length} items to Trash.`);
+                            setBulkIds([]);
+                            dispatch(setSelectedItemId(null));
+                          });
+                        }}
+                        className="cv-focus rounded bg-[var(--danger-soft)] px-2 py-0.5 font-medium text-[var(--danger)]"
+                      >
+                        Delete
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setBulkIds([])}
+                        className="cv-focus text-[var(--muted)] hover:text-[var(--text)]"
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <HistoryView
+                title={pageTitle}
+                items={items}
+                totalCount={totalCount}
+                selectedId={ui.selectedItemId}
+                searchQuery={ui.searchQuery}
+                regexMode={ui.searchMode === 'regex'}
+                regexError={regexError}
+                caseSensitive={ui.caseSensitive}
+                formatFilter={ui.formatFilter}
+                sortBy={ui.sortBy}
+                isTrash={isTrash}
+                compact={settings.density === 'compact'}
+                loading={loadingList}
+                onSelect={(id) => dispatch(setSelectedItemId(id))}
+                onSearchChange={(q) => dispatch(setSearchQuery(q))}
+                onToggleRegex={() =>
+                  dispatch(setSearchMode(ui.searchMode === 'regex' ? 'literal' : 'regex'))
+                }
+                onToggleCaseSensitive={() => dispatch(setCaseSensitive(!ui.caseSensitive))}
+                onFormatFilterChange={(k) => dispatch(setFormatFilter(k))}
+                onSortChange={(s) => dispatch(setSortBy(s))}
+                onResetFilters={() => {
+                  setDateRange('all');
+                  setSourceAppFilter('');
+                  setBulkIds([]);
+                  dispatch(resetFilters());
+                }}
+                onPin={(id, next) =>
+                  void ipc.pinItem(id, next).then(() => {
+                    toast('success', next ? 'Pinned item.' : 'Unpinned item.');
+                  })
+                }
+                onFavorite={(id, next) => void ipc.favoriteItem(id, next)}
+                onDelete={(id) =>
+                  void ipc.deleteItems([id]).then(() => {
+                    if (ui.selectedItemId === id) dispatch(setSelectedItemId(null));
+                    toast('info', 'Moved item to Trash.');
+                  })
+                }
+                onEmptyTrash={() =>
+                  void ipc.emptyTrash().then(() => {
+                    dispatch(setSelectedItemId(null));
+                    toast('success', 'Trash emptied.');
+                  })
+                }
+                onClearUnpinned={() =>
+                  void ipc.clearUnpinned().then(() => {
+                    dispatch(setSelectedItemId(null));
+                    toast('info', 'Moved unpinned items to Trash.');
+                  })
+                }
+                bulkIds={bulkIds}
+                onToggleBulkId={toggleBulkId}
+              />
+            </div>
 
             <div className="hidden w-[380px] shrink-0 lg:block xl:w-[420px]">
               <ItemInspector
@@ -615,8 +723,8 @@ export function MainWindow() {
                 onCopy={(id) =>
                   void ipc.copyItem(id, 'normal').then((res) => toast('success', res.message))
                 }
-                onPaste={(id) =>
-                  void ipc.pasteItem(id, 'normal').then((res) => toast('info', res.message))
+                onPaste={(id, mode) =>
+                  void ipc.pasteItem(id, mode).then((res) => toast('info', res.message))
                 }
                 onPin={(id, next) => void ipc.pinItem(id, next)}
                 onFavorite={(id, next) => void ipc.favoriteItem(id, next)}
@@ -641,6 +749,53 @@ export function MainWindow() {
                 onCollectionsChanged={() => void refreshMeta()}
               />
             </div>
+
+            {/* Narrow-window closable Inspector drawer (< 1024 px) */}
+            {ui.selectedItemId && detail && (
+              <div className="fixed inset-y-0 right-0 z-40 w-[min(420px,92vw)] shadow-[var(--shadow)] lg:hidden">
+                <button
+                  type="button"
+                  aria-label="Close inspector drawer"
+                  onClick={() => dispatch(setSelectedItemId(null))}
+                  className="cv-focus absolute right-3 top-3 z-50 rounded-full border border-[var(--border)] bg-[var(--raised)] p-1 text-[var(--muted)] hover:text-[var(--text)]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+                <ItemInspector
+                  detail={detail}
+                  collections={collections}
+                  loading={loadingDetail}
+                  isTrash={isTrash}
+                  onCopy={(id) =>
+                    void ipc.copyItem(id, 'normal').then((res) => toast('success', res.message))
+                  }
+                  onPaste={(id, mode) =>
+                    void ipc.pasteItem(id, mode).then((res) => toast('info', res.message))
+                  }
+                  onPin={(id, next) => void ipc.pinItem(id, next)}
+                  onFavorite={(id, next) => void ipc.favoriteItem(id, next)}
+                  onDelete={(id) =>
+                    void ipc.deleteItems([id]).then(() => {
+                      dispatch(setSelectedItemId(null));
+                      toast('info', 'Moved item to Trash.');
+                    })
+                  }
+                  onRestore={(id) =>
+                    void ipc.restoreFromTrash([id]).then(() => {
+                      dispatch(setSelectedItemId(null));
+                      toast('success', 'Restored from Trash.');
+                    })
+                  }
+                  onPurge={(id) =>
+                    void ipc.deletePermanently([id]).then(() => {
+                      dispatch(setSelectedItemId(null));
+                      toast('info', 'Deleted permanently.');
+                    })
+                  }
+                  onCollectionsChanged={() => void refreshMeta()}
+                />
+              </div>
+            )}
           </div>
         )}
       </div>
