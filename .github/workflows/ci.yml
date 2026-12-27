@@ -45,4 +45,4 @@ jobs:
           echo "C:\Strawberry\c\bin" >> $env:GITHUB_PATH
       - name: Run core & security integration tests
         working-directory: src-tauri
-        run: cargo test --test core_integration --test security_integration
+        run: cargo test --test core_integration --test security_integration --test edge_cases
