@@ -69,6 +69,7 @@ export function SettingsView({
   const [shortcuts, setShortcuts] = useState<ShortcutStatus[]>([]);
   const [confirmReset, setConfirmReset] = useState(false);
   const [backupPassphrase, setBackupPassphrase] = useState('');
+  const [confirmCsvExport, setConfirmCsvExport] = useState(false);
 
   useEffect(() => {
     void ipc.listExclusions().then(setExclusions);
@@ -119,6 +120,26 @@ export function SettingsView({
     } catch (e) {
       setBackupPassphrase('');
       onToast('error', e instanceof Error ? e.message : 'Export failed.');
+    }
+  };
+
+  const handleExportCsv = async () => {
+    if (!isTauriRuntime()) {
+      onToast('info', 'CSV export is available in the desktop app.');
+      return;
+    }
+    try {
+      const { save } = await import('@tauri-apps/plugin-dialog');
+      const destination = await save({
+        defaultPath: 'clipvault-export.csv',
+        filters: [{ name: 'CSV Spreadsheet', extensions: ['csv'] }],
+      });
+      if (!destination) return;
+      const count = await ipc.exportCsv(destination, false);
+      setConfirmCsvExport(false);
+      onToast('success', `Exported ${count} items to CSV (sensitive items omitted).`);
+    } catch (e) {
+      onToast('error', e instanceof Error ? e.message : 'CSV export failed.');
     }
   };
 
@@ -528,6 +549,29 @@ export function SettingsView({
                     </Button>
                   </div>
                 </div>
+              </Card>
+
+              <Card
+                title="Export to CSV (for Excel / Sheets)"
+                description="Exports a readable, unencrypted UTF-8 spreadsheet for viewing outside ClipVault. Flagged sensitive items are omitted automatically."
+              >
+                {!confirmCsvExport ? (
+                  <Button variant="secondary" onClick={() => setConfirmCsvExport(true)}>
+                    Export to CSV…
+                  </Button>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="w-full text-[12px] text-[var(--warning)]">
+                      This file is unencrypted plaintext. Save it only in a trusted location.
+                    </span>
+                    <Button variant="primary" onClick={() => void handleExportCsv()}>
+                      Confirm &amp; choose location
+                    </Button>
+                    <Button variant="ghost" onClick={() => setConfirmCsvExport(false)}>
+                      Cancel
+                    </Button>
+                  </div>
+                )}
               </Card>
 
               <Card title="Danger zone" description="Permanently delete all local history, trash, exclusions, and reset settings.">
