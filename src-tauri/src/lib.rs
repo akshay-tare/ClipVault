@@ -309,6 +309,7 @@ pub fn run() {
             commands::vault_status,
             commands::vault_lock,
             commands::vault_unlock,
+            commands::vault_change_protection,
         ])
         .run(tauri::generate_context!())
         .expect("error while running ClipVault");

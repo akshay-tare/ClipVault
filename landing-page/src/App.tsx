@@ -238,24 +238,36 @@ export function App() {
           </div>
 
           <div className="flex flex-col rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-6">
-            <Apple className="mb-4 h-7 w-7 text-[var(--muted)]" />
+            <Apple className="mb-4 h-7 w-7 text-[var(--primary)]" />
             <h3 className="text-[19px] font-semibold">macOS</h3>
-            <p className="mt-1 text-[13.5px] text-[var(--muted)]">Apple silicon &amp; Intel · Keychain adapter</p>
+            <p className="mt-1 text-[13.5px] text-[var(--muted)]">Universal (Apple silicon &amp; Intel) · Beta · <code>.dmg</code></p>
             <div className="mt-6">
-              <span className="inline-flex items-center rounded-full bg-[var(--raised)] px-3 py-1 text-[12px] font-medium text-[var(--muted)]">
-                Planned
-              </span>
+              <a
+                href="https://github.com/akshay-tare/ClipVault/releases/download/v0.1.1/ClipVault_0.1.1_universal.dmg"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-[8px] border border-[var(--border)] bg-[var(--raised)] px-4 py-2 text-[13px] font-medium text-[var(--text)] hover:border-[var(--primary)]"
+              >
+                <Download className="h-4 w-4" />
+                Download Beta (.dmg)
+              </a>
             </div>
           </div>
 
           <div className="flex flex-col rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-6">
-            <Terminal className="mb-4 h-7 w-7 text-[var(--muted)]" />
+            <Terminal className="mb-4 h-7 w-7 text-[var(--primary)]" />
             <h3 className="text-[19px] font-semibold">Linux</h3>
-            <p className="mt-1 text-[13.5px] text-[var(--muted)]">X11 &amp; Wayland · Secret Service adapter</p>
+            <p className="mt-1 text-[13.5px] text-[var(--muted)]">x86_64 · Beta · <code>.AppImage</code>, <code>.deb</code>, <code>.rpm</code></p>
             <div className="mt-6">
-              <span className="inline-flex items-center rounded-full bg-[var(--raised)] px-3 py-1 text-[12px] font-medium text-[var(--muted)]">
-                Planned
-              </span>
+              <a
+                href="https://github.com/akshay-tare/ClipVault/releases/download/v0.1.1/ClipVault_0.1.1_amd64.AppImage"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-[8px] border border-[var(--border)] bg-[var(--raised)] px-4 py-2 text-[13px] font-medium text-[var(--text)] hover:border-[var(--primary)]"
+              >
+                <Download className="h-4 w-4" />
+                Download Beta (.AppImage)
+              </a>
             </div>
           </div>
         </div>
