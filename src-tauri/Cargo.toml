@@ -23,7 +23,7 @@ blake3 = "1.5"
 regex = "1.11"
 uuid = { version = "1.11", features = ["v4", "serde"] }
 thiserror = "2"
-parking_lot = "0.12"
+parking_lot = "0.13"
 directories = "5"
 base64 = "0.22"
 arboard = "3.4"
