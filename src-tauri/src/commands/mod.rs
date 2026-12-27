@@ -433,6 +433,16 @@ pub fn storage_usage(state: State<'_, Arc<AppState>>) -> CmdResult<StorageUsageD
 }
 
 #[tauri::command]
+pub fn get_usage_stats(
+    state: State<'_, Arc<AppState>>,
+) -> CmdResult<crate::contracts::dto::UsageStatsDto> {
+    state
+        .store
+        .usage_stats(state.clock.now_millis())
+        .map_err(Into::into)
+}
+
+#[tauri::command]
 pub fn backup_export(
     state: State<'_, Arc<AppState>>,
     destination: String,

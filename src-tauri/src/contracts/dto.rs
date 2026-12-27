@@ -341,3 +341,43 @@ pub struct VaultStatusDto {
     pub sqlcipher_active: bool,
     pub error: Option<String>,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TypeStatDto {
+    pub format_kind: FormatKind,
+    pub count: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SourceAppStatDto {
+    pub app_name: String,
+    pub count: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DailyActivityDto {
+    pub day_label: String,
+    pub day_offset: i64,
+    pub count: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UsageStatsDto {
+    pub total_items: i64,
+    pub pinned_items: i64,
+    pub favorite_items: i64,
+    pub sensitive_items: i64,
+    pub total_copies: i64,
+    pub total_uses: i64,
+    pub storage_bytes: u64,
+    pub captured_today: i64,
+    pub captured_last_7_days: i64,
+    pub captured_last_30_days: i64,
+    pub by_type: Vec<TypeStatDto>,
+    pub top_apps: Vec<SourceAppStatDto>,
+    pub daily_activity: Vec<DailyActivityDto>,
+}

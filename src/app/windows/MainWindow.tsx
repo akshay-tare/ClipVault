@@ -17,6 +17,7 @@ import {
   Lock,
   Plus,
   X,
+  BarChart3,
 } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '@/app/store/hooks';
 import {
@@ -48,6 +49,7 @@ import { HistoryView } from '@/features/history/HistoryView';
 import { ItemInspector } from '@/features/item-inspector/ItemInspector';
 import { SettingsView } from '@/features/settings/SettingsView';
 import { SnippetsView } from '@/features/snippets/SnippetsView';
+import { StatsView } from '@/features/stats/StatsView';
 import { formatKindLabel } from '@/entities/format';
 
 const NAV_PRIMARY: Array<{ id: NavSection; label: string; icon: typeof Clock }> = [
@@ -55,6 +57,7 @@ const NAV_PRIMARY: Array<{ id: NavSection; label: string; icon: typeof Clock }> 
   { id: 'pinned', label: 'Pinned', icon: Pin },
   { id: 'favorites', label: 'Favorites', icon: Star },
   { id: 'snippets', label: 'Snippets', icon: Code2 },
+  { id: 'stats', label: 'Stats', icon: BarChart3 },
 ];
 
 const NAV_TYPES: Array<{ id: NavSection; label: string; icon: typeof AlignLeft }> = [
@@ -91,6 +94,7 @@ export function MainWindow() {
   const isTrash = ui.activeNav === 'trash';
   const isSettings = ui.activeNav === 'settings';
   const isSnippets = ui.activeNav === 'snippets';
+  const isStats = ui.activeNav === 'stats';
 
   // Apply theme & reduced motion
   useEffect(() => {
@@ -136,7 +140,7 @@ export function MainWindow() {
   }, []);
 
   const loadList = useCallback(async () => {
-    if (isSettings) return;
+    if (isSettings || isStats) return;
     setLoadingList(true);
     try {
       const sinceMs =
@@ -193,6 +197,7 @@ export function MainWindow() {
     }
   }, [
     isSettings,
+    isStats,
     isTrash,
     ui.activeNav,
     ui.formatFilter,
@@ -576,6 +581,8 @@ export function MainWindow() {
           />
         ) : isSnippets ? (
           <SnippetsView onToast={toast} />
+        ) : isStats ? (
+          <StatsView onToast={toast} />
         ) : (
           <div className="flex min-w-0 flex-1 overflow-hidden">
             <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
@@ -849,7 +856,7 @@ export function MainWindow() {
         </div>
 
         <div className="flex items-center gap-4">
-          {!isSettings && <span>{totalCount.toLocaleString()} items</span>}
+          {!isSettings && !isStats && <span>{totalCount.toLocaleString()} items</span>}
           <span>{settings.shortcutQuickPaste}</span>
         </div>
       </footer>

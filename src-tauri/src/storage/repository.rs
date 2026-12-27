@@ -1158,6 +1158,177 @@ impl Store {
         })
     }
 
+    pub fn usage_stats(&self, now_ms: i64) -> CoreResult<crate::contracts::dto::UsageStatsDto> {
+        use crate::contracts::dto::{DailyActivityDto, SourceAppStatDto, TypeStatDto, UsageStatsDto};
+
+        const DAY_MS: i64 = 86_400_000;
+        let conn = self.conn.lock();
+
+        let (total_items, pinned_items, favorite_items, sensitive_items, total_copies, total_uses): (
+            i64,
+            i64,
+            i64,
+            i64,
+            i64,
+            i64,
+        ) = conn
+            .query_row(
+                "SELECT
+                    COUNT(*),
+                    COALESCE(SUM(CASE WHEN is_pinned = 1 THEN 1 ELSE 0 END), 0),
+                    COALESCE(SUM(CASE WHEN is_favorite = 1 THEN 1 ELSE 0 END), 0),
+                    COALESCE(SUM(CASE WHEN is_sensitive = 1 THEN 1 ELSE 0 END), 0),
+                    COALESCE(SUM(copy_count), 0),
+                    COALESCE(SUM(use_count), 0)
+                 FROM clipboard_items
+                 WHERE deleted_at IS NULL",
+                [],
+                |r| {
+                    Ok((
+                        r.get(0)?,
+                        r.get(1)?,
+                        r.get(2)?,
+                        r.get(3)?,
+                        r.get(4)?,
+                        r.get(5)?,
+                    ))
+                },
+            )
+            .map_err(map_db_err)?;
+
+        let attachments_bytes: i64 = conn
+            .query_row(
+                "SELECT COALESCE(SUM(byte_length), 0) FROM attachments",
+                [],
+                |r| r.get(0),
+            )
+            .map_err(map_db_err)?;
+
+        let start_of_today = now_ms - (now_ms.rem_euclid(DAY_MS));
+        let since_7d = now_ms - 7 * DAY_MS;
+        let since_30d = now_ms - 30 * DAY_MS;
+
+        let (captured_today, captured_last_7_days, captured_last_30_days): (i64, i64, i64) = conn
+            .query_row(
+                "SELECT
+                    COALESCE(SUM(CASE WHEN captured_at >= ?1 THEN 1 ELSE 0 END), 0),
+                    COALESCE(SUM(CASE WHEN captured_at >= ?2 THEN 1 ELSE 0 END), 0),
+                    COALESCE(SUM(CASE WHEN captured_at >= ?3 THEN 1 ELSE 0 END), 0)
+                 FROM clipboard_items
+                 WHERE deleted_at IS NULL",
+                params![start_of_today, since_7d, since_30d],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .map_err(map_db_err)?;
+
+        let mut type_stmt = conn
+            .prepare(
+                "SELECT format_kind, COUNT(*) AS cnt
+                 FROM clipboard_items
+                 WHERE deleted_at IS NULL
+                 GROUP BY format_kind
+                 ORDER BY cnt DESC, format_kind ASC",
+            )
+            .map_err(map_db_err)?;
+        let by_type: Vec<TypeStatDto> = type_stmt
+            .query_map([], |r| {
+                let kind: String = r.get(0)?;
+                let count: i64 = r.get(1)?;
+                Ok(TypeStatDto {
+                    format_kind: FormatKind::parse(&kind),
+                    count,
+                })
+            })
+            .map_err(map_db_err)?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(map_db_err)?;
+
+        let mut app_stmt = conn
+            .prepare(
+                "SELECT COALESCE(NULLIF(TRIM(sa.display_name), ''), 'Unknown') AS app_name, COUNT(*) AS cnt
+                 FROM clipboard_items ci
+                 LEFT JOIN source_apps sa ON sa.id = ci.source_app_id
+                 WHERE ci.deleted_at IS NULL
+                 GROUP BY app_name
+                 ORDER BY cnt DESC, app_name ASC
+                 LIMIT 8",
+            )
+            .map_err(map_db_err)?;
+        let top_apps: Vec<SourceAppStatDto> = app_stmt
+            .query_map([], |r| {
+                Ok(SourceAppStatDto {
+                    app_name: r.get(0)?,
+                    count: r.get(1)?,
+                })
+            })
+            .map_err(map_db_err)?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(map_db_err)?;
+
+        let window_start = start_of_today - 13 * DAY_MS;
+        let mut day_counts = [0i64; 14];
+        let mut day_stmt = conn
+            .prepare(
+                "SELECT captured_at
+                 FROM clipboard_items
+                 WHERE deleted_at IS NULL AND captured_at >= ?1",
+            )
+            .map_err(map_db_err)?;
+        let captured_rows = day_stmt
+            .query_map([window_start], |r| r.get::<_, i64>(0))
+            .map_err(map_db_err)?;
+        for ts in captured_rows {
+            let ts = ts.map_err(map_db_err)?;
+            let idx = (ts - window_start).div_euclid(DAY_MS);
+            if (0..14).contains(&idx) {
+                day_counts[idx as usize] += 1;
+            }
+        }
+        drop(day_stmt);
+        drop(app_stmt);
+        drop(type_stmt);
+        drop(conn);
+
+        let database_bytes = fs::metadata(&self.paths.database_file)
+            .map(|m| m.len())
+            .unwrap_or(0);
+        let storage_bytes = database_bytes + attachments_bytes.max(0) as u64;
+
+        let daily_activity: Vec<DailyActivityDto> = day_counts
+            .iter()
+            .enumerate()
+            .map(|(i, count)| {
+                let offset = (i as i64) - 13;
+                let day_label = if offset == 0 {
+                    "Today".to_string()
+                } else {
+                    format!("{offset}d")
+                };
+                DailyActivityDto {
+                    day_label,
+                    day_offset: offset,
+                    count: *count,
+                }
+            })
+            .collect();
+
+        Ok(UsageStatsDto {
+            total_items,
+            pinned_items,
+            favorite_items,
+            sensitive_items,
+            total_copies,
+            total_uses,
+            storage_bytes,
+            captured_today,
+            captured_last_7_days,
+            captured_last_30_days,
+            by_type,
+            top_apps,
+            daily_activity,
+        })
+    }
+
     pub fn export_backup(
         &self,
         destination: &Path,

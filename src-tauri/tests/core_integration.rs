@@ -371,3 +371,29 @@ fn export_csv_writes_utf8_bom_and_neutralizes_formulas() {
     assert!(raw.contains("\"'=SUM(A1:A2)\""), "expected formula neutralization");
     assert!(raw.contains("\"hello, \"\"world\"\"\""), "expected RFC 4180 quoting");
 }
+
+#[test]
+fn usage_stats_aggregates_counts_types_and_top_apps() {
+    let (_tmp, store) = setup_store();
+    let now_ms = 1_700_000_000_000_i64;
+    let id_code = insert_text(&store, "cargo test --all-targets", now_ms, false);
+    insert_text(&store, "https://example.com/docs", now_ms - 86_400_000, false);
+    insert_text(&store, "Meeting notes for Monday", now_ms - 10 * 86_400_000, false);
+    store.set_pinned(&id_code, true).expect("pin");
+    store.set_favorite(&id_code, true).expect("favorite");
+    store.record_item_used(&id_code, now_ms + 1000).expect("use");
+
+    let stats = store.usage_stats(now_ms + 2000).expect("usage stats");
+    assert_eq!(stats.total_items, 3);
+    assert_eq!(stats.pinned_items, 1);
+    assert_eq!(stats.favorite_items, 1);
+    assert_eq!(stats.total_uses, 1);
+    assert_eq!(stats.captured_today, 1);
+    assert_eq!(stats.captured_last_7_days, 2);
+    assert_eq!(stats.captured_last_30_days, 3);
+    assert_eq!(stats.daily_activity.len(), 14);
+    assert_eq!(stats.by_type.len(), 3);
+    assert_eq!(stats.top_apps.len(), 1);
+    assert_eq!(stats.top_apps[0].app_name, "Visual Studio Code");
+    assert_eq!(stats.top_apps[0].count, 3);
+}
