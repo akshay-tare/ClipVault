@@ -10,8 +10,8 @@ An ultra-fast, 100% local, encrypted desktop clipboard history manager for Windo
 No accounts. No cloud sync. No telemetry. No plaintext fallback.
 
 <p>
-  <img src="https://img.shields.io/badge/version-0.1.0-8878FA?style=flat-square" alt="Version 0.1.0" />
-  <img src="https://img.shields.io/badge/platform-Windows%20x64-4ADE80?style=flat-square" alt="Windows x64" />
+  <img src="https://img.shields.io/badge/version-0.1.1-8878FA?style=flat-square" alt="Version 0.1.1" />
+  <img src="https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-4ADE80?style=flat-square" alt="Windows macOS Linux" />
   <img src="https://img.shields.io/badge/encryption-SQLCipher%20%2B%20AES--256--GCM-8878FA?style=flat-square" alt="SQLCipher and AES-256-GCM" />
   <img src="https://img.shields.io/badge/backups-age%20encrypted-8878FA?style=flat-square" alt="age encrypted backups" />
   <img src="https://img.shields.io/badge/license-MIT-35394A?style=flat-square" alt="MIT License" />
@@ -85,15 +85,24 @@ Measured on a seeded **100,000-item** SQLite + FTS5 database (`src-tauri/tests/b
 
 ## Installation
 
-| Installer | Size | SHA-256 |
-| --- | --- | --- |
-| `ClipVault_0.1.0_x64-setup.exe` *(NSIS)* | `3.50 MiB` | See [`SHA256SUMS.txt`](SHA256SUMS.txt) |
-| `ClipVault_0.1.0_x64_en-US.msi` *(MSI)* | `4.68 MiB` | See [`SHA256SUMS.txt`](SHA256SUMS.txt) |
+Download the latest **`v0.1.1`** build directly from [GitHub Releases](https://github.com/akshay-tare/ClipVault/releases/tag/v0.1.1):
 
-Verify integrity in PowerShell:
+| Platform | Architecture | Format | Download |
+| --- | --- | --- | --- |
+| **Windows** | x64 | NSIS Setup (`.exe`) | [ClipVault_0.1.1_x64-setup.exe](https://github.com/akshay-tare/ClipVault/releases/download/v0.1.1/ClipVault_0.1.1_x64-setup.exe) |
+| **Windows** | x64 | Windows Installer (`.msi`) | [ClipVault_0.1.1_x64_en-US.msi](https://github.com/akshay-tare/ClipVault/releases/download/v0.1.1/ClipVault_0.1.1_x64_en-US.msi) |
+| **macOS** | Universal (Apple silicon + Intel) | Disk Image (`.dmg`) | [ClipVault_0.1.1_universal.dmg](https://github.com/akshay-tare/ClipVault/releases/download/v0.1.1/ClipVault_0.1.1_universal.dmg) |
+| **macOS** | Universal | App Archive (`.tar.gz`) | [ClipVault_universal.app.tar.gz](https://github.com/akshay-tare/ClipVault/releases/download/v0.1.1/ClipVault_universal.app.tar.gz) |
+| **Linux** | x86_64 | AppImage | [ClipVault_0.1.1_amd64.AppImage](https://github.com/akshay-tare/ClipVault/releases/download/v0.1.1/ClipVault_0.1.1_amd64.AppImage) |
+| **Linux** | x86_64 | Debian / Ubuntu (`.deb`) | [ClipVault_0.1.1_amd64.deb](https://github.com/akshay-tare/ClipVault/releases/download/v0.1.1/ClipVault_0.1.1_amd64.deb) |
+| **Linux** | x86_64 | Fedora / RHEL (`.rpm`) | [ClipVault-0.1.1-1.x86_64.rpm](https://github.com/akshay-tare/ClipVault/releases/download/v0.1.1/ClipVault-0.1.1-1.x86_64.rpm) |
+
+> **Website:** [https://akshay-tare.github.io/ClipVault/](https://akshay-tare.github.io/ClipVault/) · **Checksums:** [`SHA256SUMS.txt`](SHA256SUMS.txt)
+
+Verify Windows installer integrity in PowerShell:
 
 ```powershell
-Get-FileHash .\ClipVault_0.1.0_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\ClipVault_0.1.1_x64-setup.exe -Algorithm SHA256
 ```
 
 ---
