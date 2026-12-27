@@ -1,0 +1,343 @@
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum FormatKind {
+    Text,
+    Code,
+    Url,
+    Email,
+    Image,
+    FileRef,
+    Unsupported,
+}
+
+impl FormatKind {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::Text => "text",
+            Self::Code => "code",
+            Self::Url => "url",
+            Self::Email => "email",
+            Self::Image => "image",
+            Self::FileRef => "file_ref",
+            Self::Unsupported => "unsupported",
+        }
+    }
+
+    pub fn parse(value: &str) -> Self {
+        match value {
+            "text" => Self::Text,
+            "code" => Self::Code,
+            "url" => Self::Url,
+            "email" => Self::Email,
+            "image" => Self::Image,
+            "file_ref" => Self::FileRef,
+            _ => Self::Unsupported,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum SortBy {
+    #[default]
+    Newest,
+    Oldest,
+    LastUsed,
+    MostUsed,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum SearchMode {
+    #[default]
+    Literal,
+    Regex,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum MonitoringStateKind {
+    Idle,
+    Active,
+    Paused,
+    Private,
+    Degraded,
+    StorageError,
+    Stopping,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum CapabilityStatus {
+    Supported,
+    Degraded,
+    Unavailable,
+    PermissionRequired,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ClipboardItemSummaryDto {
+    pub id: String,
+    pub format_kind: FormatKind,
+    pub title: String,
+    pub preview_text: String,
+    pub size_bytes: i64,
+    pub char_count: i64,
+    pub captured_at: i64,
+    pub last_copied_at: i64,
+    pub last_used_at: Option<i64>,
+    pub copy_count: i64,
+    pub use_count: i64,
+    pub source_app: Option<String>,
+    pub is_pinned: bool,
+    pub is_favorite: bool,
+    pub is_sensitive: bool,
+    pub deleted_at: Option<i64>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ClipboardItemDetailDto {
+    pub summary: ClipboardItemSummaryDto,
+    pub text_content: Option<String>,
+    pub mime_type: String,
+    pub image_data_url: Option<String>,
+    pub image_width: Option<i64>,
+    pub image_height: Option<i64>,
+    pub file_paths: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct HistoryFilterDto {
+    pub pinned_only: Option<bool>,
+    pub favorites_only: Option<bool>,
+    pub format_kinds: Option<Vec<FormatKind>>,
+    pub source_app: Option<String>,
+    pub collection_id: Option<String>,
+    pub since_ms: Option<i64>,
+    pub until_ms: Option<i64>,
+    pub sort_by: Option<SortBy>,
+    pub cursor: Option<String>,
+    pub limit: Option<usize>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HistoryPageDto {
+    pub items: Vec<ClipboardItemSummaryDto>,
+    pub next_cursor: Option<String>,
+    pub total_count: i64,
+    pub revision: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchRequestDto {
+    pub query: String,
+    pub mode: SearchMode,
+    pub case_sensitive: bool,
+    pub filters: HistoryFilterDto,
+    pub request_id: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchResultDto {
+    pub page: HistoryPageDto,
+    pub request_id: Option<String>,
+    pub elapsed_ms: u64,
+    pub truncated_scan: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RegexValidationDto {
+    pub valid: bool,
+    pub error: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum PasteMode {
+    Normal,
+    PlainText,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum PasteOutcomeKind {
+    PasteDispatched,
+    CopiedFallback,
+    Denied,
+    Failed,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PasteResultDto {
+    pub outcome: PasteOutcomeKind,
+    pub message: String,
+    pub revision: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MonitoringStatusDto {
+    pub state: MonitoringStateKind,
+    pub consent_granted: bool,
+    pub paused: bool,
+    pub private_mode: bool,
+    pub skipped_count: u64,
+    pub reason: Option<String>,
+    pub revision: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PrivacyExclusionDto {
+    pub id: i64,
+    pub platform: String,
+    pub app_key: String,
+    pub display_name: String,
+    pub enabled: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AppSettingsDto {
+    pub consent_granted: bool,
+    pub theme: String,
+    pub density: String,
+    pub reduced_motion: bool,
+    pub launch_at_login: bool,
+    pub start_minimized: bool,
+    pub close_to_tray: bool,
+    pub capture_text: bool,
+    pub capture_images: bool,
+    pub capture_files: bool,
+    pub keep_duplicates: bool,
+    pub skip_likely_credentials: bool,
+    pub ignore_confidential_clipboard: bool,
+    pub strict_exclusion: bool,
+    pub retention_days: u32,
+    pub max_items: u32,
+    pub quota_mb: u32,
+    pub max_text_bytes: u32,
+    pub max_image_bytes: u32,
+    pub trash_expiry_days: u32,
+    pub shortcut_quick_paste: String,
+    pub shortcut_history: String,
+    pub shortcut_pin_current: String,
+    pub shortcut_toggle_monitoring: String,
+    pub revision: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShortcutStatusDto {
+    pub action: String,
+    pub binding: String,
+    pub registered: bool,
+    pub error: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StorageUsageDto {
+    pub total_bytes: u64,
+    pub database_bytes: u64,
+    pub attachments_bytes: u64,
+    pub active_items: i64,
+    pub pinned_items: i64,
+    pub favorite_items: i64,
+    pub trashed_items: i64,
+    pub quota_bytes: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CapabilityInfoDto {
+    pub status: CapabilityStatus,
+    pub note: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlatformCapabilitiesDto {
+    pub os: String,
+    pub session: String,
+    pub capture: CapabilityInfoDto,
+    pub source_app: CapabilityInfoDto,
+    pub global_shortcuts: CapabilityInfoDto,
+    pub focus_recovery: CapabilityInfoDto,
+    pub auto_paste: CapabilityInfoDto,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BackupSummaryDto {
+    pub format_version: u32,
+    pub schema_version: u32,
+    pub created_at: i64,
+    pub item_count: usize,
+    pub pinned_count: usize,
+    pub includes_settings: bool,
+    pub encrypted: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BackupRestoreResultDto {
+    pub restored_items: usize,
+    pub skipped_duplicates: usize,
+    pub revision: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CollectionDto {
+    pub id: String,
+    pub name: String,
+    pub color: Option<String>,
+    pub item_count: i64,
+    pub created_at: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SnippetDto {
+    pub id: String,
+    pub title: String,
+    pub body: String,
+    pub tags: Vec<String>,
+    pub variables: Vec<String>,
+    pub is_pinned: bool,
+    pub created_at: i64,
+    pub updated_at: i64,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum VaultStateKind {
+    Uninitialized,
+    Locked,
+    Unlocking,
+    Unlocked,
+    Locking,
+    Maintenance,
+    ErrorLocked,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VaultStatusDto {
+    pub state: VaultStateKind,
+    pub mode: Option<String>,
+    pub generation: u64,
+    pub sqlcipher_active: bool,
+    pub error: Option<String>,
+}

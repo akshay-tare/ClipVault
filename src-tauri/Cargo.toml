@@ -1,0 +1,60 @@
+[package]
+name = "clipvault"
+version = "0.1.0"
+description = "Ultra-fast, 100% local clipboard history manager with pinned snippets, search, regex filters, and instant paste hotkey."
+authors = ["ClipVault Contributors"]
+edition = "2021"
+
+[lib]
+name = "clipvault_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri-plugin-global-shortcut = "2"
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.32", features = ["bundled-sqlcipher-vendored-openssl", "modern_sqlite"] }
+blake3 = "1.5"
+regex = "1.11"
+uuid = { version = "1.11", features = ["v4", "serde"] }
+thiserror = "2"
+parking_lot = "0.12"
+directories = "5"
+base64 = "0.22"
+arboard = "3.4"
+image = { version = "0.25", default-features = false, features = ["png"] }
+aes-gcm = "0.10"
+argon2 = "0.5"
+hkdf = "0.12"
+sha2 = "0.10"
+zeroize = { version = "1.8", features = ["derive"] }
+getrandom = "0.2"
+age = "0.11"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+  "Win32_Foundation",
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_System_Threading",
+  "Win32_System_DataExchange",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Memory",
+  "Win32_UI_Shell",
+  "Win32_Security_Cryptography",
+] }
+
+[dev-dependencies]
+tempfile = "3.14"
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true
