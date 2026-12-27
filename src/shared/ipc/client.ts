@@ -481,6 +481,10 @@ export const ipc = {
     return invoke('backup_restore', { source, passphrase });
   },
 
+  async exportCsv(destination: string, includeSensitive = false): Promise<number> {
+    return invoke('export_csv', { destination, includeSensitive });
+  },
+
   async fullReset(): Promise<number> {
     if (isTauriRuntime()) return invoke('data_full_reset');
     mockItems.splice(0, mockItems.length);

@@ -475,6 +475,19 @@ pub fn backup_restore(
 }
 
 #[tauri::command]
+pub fn export_csv(
+    state: State<'_, Arc<AppState>>,
+    destination: String,
+    include_sensitive: bool,
+) -> CmdResult<usize> {
+    let path = PathBuf::from(destination);
+    state
+        .store
+        .export_csv(&path, include_sensitive)
+        .map_err(Into::into)
+}
+
+#[tauri::command]
 pub fn data_full_reset(app: AppHandle, state: State<'_, Arc<AppState>>) -> CmdResult<u64> {
     let rev = state.store.full_reset(state.clock.now_millis())?;
     emit_history(&app, rev, "reset");

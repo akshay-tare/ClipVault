@@ -354,3 +354,20 @@ fn p1_collections_snippets_and_transformations() {
         "https://example.com/page?id=42#top"
     );
 }
+
+#[test]
+fn export_csv_writes_utf8_bom_and_neutralizes_formulas() {
+    let (tmp, store) = setup_store();
+    let now_ms = 1_700_000_000_000_i64;
+    insert_text(&store, "=SUM(A1:A2)", now_ms, false);
+    insert_text(&store, "hello, \"world\"", now_ms + 1000, false);
+
+    let csv_path = tmp.path().join("export.csv");
+    let count = store.export_csv(&csv_path, false).expect("export csv");
+    assert_eq!(count, 2);
+
+    let raw = std::fs::read_to_string(&csv_path).expect("read csv");
+    assert!(raw.starts_with('\u{FEFF}'), "expected UTF-8 BOM for Excel");
+    assert!(raw.contains("\"'=SUM(A1:A2)\""), "expected formula neutralization");
+    assert!(raw.contains("\"hello, \"\"world\"\"\""), "expected RFC 4180 quoting");
+}

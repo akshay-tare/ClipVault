@@ -1271,6 +1271,85 @@ impl Store {
         })
     }
 
+    /// Exports active clipboard items to an Excel-compatible UTF-8 (with BOM) CSV file.
+    /// Explicitly separated from encrypted `.cvbak.age` backups; omits sensitive items by default.
+    pub fn export_csv(&self, destination: &Path, include_sensitive: bool) -> CoreResult<usize> {
+        let conn = self.conn.lock();
+        let sql = if include_sensitive {
+            "SELECT ci.title, ci.format_kind, COALESCE(sa.display_name, ''), ci.last_copied_at,
+                    ci.size_bytes, ci.char_count, ci.copy_count, ci.use_count,
+                    ci.is_pinned, ci.is_favorite, ci.is_sensitive,
+                    COALESCE(ip.text_value, ci.preview_text)
+             FROM clipboard_items ci
+             LEFT JOIN source_apps sa ON sa.id = ci.source_app_id
+             LEFT JOIN item_payloads ip ON ip.item_id = ci.id
+             WHERE ci.deleted_at IS NULL
+             ORDER BY ci.last_copied_at DESC"
+        } else {
+            "SELECT ci.title, ci.format_kind, COALESCE(sa.display_name, ''), ci.last_copied_at,
+                    ci.size_bytes, ci.char_count, ci.copy_count, ci.use_count,
+                    ci.is_pinned, ci.is_favorite, ci.is_sensitive,
+                    COALESCE(ip.text_value, ci.preview_text)
+             FROM clipboard_items ci
+             LEFT JOIN source_apps sa ON sa.id = ci.source_app_id
+             LEFT JOIN item_payloads ip ON ip.item_id = ci.id
+             WHERE ci.deleted_at IS NULL AND ci.is_sensitive = 0
+             ORDER BY ci.last_copied_at DESC"
+        };
+
+        let mut stmt = conn.prepare(sql).map_err(map_db_err)?;
+        let rows = stmt
+            .query_map([], |row| {
+                Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, String>(1)?,
+                    row.get::<_, String>(2)?,
+                    row.get::<_, i64>(3)?,
+                    row.get::<_, i64>(4)?,
+                    row.get::<_, i64>(5)?,
+                    row.get::<_, i64>(6)?,
+                    row.get::<_, i64>(7)?,
+                    row.get::<_, i64>(8)? != 0,
+                    row.get::<_, i64>(9)? != 0,
+                    row.get::<_, String>(11)?,
+                ))
+            })
+            .map_err(map_db_err)?;
+
+        let mut csv = String::from("\u{FEFF}Title,Type,Source App,Last Copied (Epoch ms),Size (Bytes),Characters,Copy Count,Use Count,Pinned,Favorite,Content\r\n");
+        let mut count = 0usize;
+        for row in rows {
+            let (title, kind, source, copied_at, size, chars, copies, uses, pinned, fav, content) =
+                row.map_err(map_db_err)?;
+            let line = [
+                csv_escape(&title),
+                csv_escape(&kind),
+                csv_escape(&source),
+                copied_at.to_string(),
+                size.to_string(),
+                chars.to_string(),
+                copies.to_string(),
+                uses.to_string(),
+                if pinned { "true" } else { "false" }.to_string(),
+                if fav { "true" } else { "false" }.to_string(),
+                csv_escape(&content),
+            ]
+            .join(",");
+            csv.push_str(&line);
+            csv.push_str("\r\n");
+            count += 1;
+        }
+        drop(stmt);
+        drop(conn);
+
+        let tmp_path = destination.with_extension("csv.tmp");
+        fs::write(&tmp_path, csv.as_bytes())
+            .map_err(|e| CoreError::Storage(format!("Failed to stage CSV export: {e}")))?;
+        fs::rename(&tmp_path, destination)
+            .map_err(|e| CoreError::Storage(format!("Failed to finalize CSV export: {e}")))?;
+        Ok(count)
+    }
+
     pub fn inspect_backup(
         &self,
         source: &Path,
@@ -1970,6 +2049,16 @@ fn read_image_file_preview(raw_path: &str) -> Option<String> {
     }
     let bytes = fs::read(path).ok()?;
     Some(format!("data:{mime};base64,{}", BASE64.encode(bytes)))
+}
+
+fn csv_escape(value: &str) -> String {
+    // Prefix spreadsheet formula characters to mitigate CSV injection in Excel/Sheets
+    let neutralized = match value.chars().next() {
+        Some('=' | '+' | '-' | '@') => format!("'{value}"),
+        _ => value.to_string(),
+    };
+    let escaped = neutralized.replace('"', "\"\"");
+    format!("\"{escaped}\"")
 }
 
 fn map_db_err(err: rusqlite::Error) -> CoreError {

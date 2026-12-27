@@ -288,6 +288,7 @@ pub fn run() {
             commands::backup_export,
             commands::backup_inspect,
             commands::backup_restore,
+            commands::export_csv,
             commands::data_full_reset,
             commands::platform_capabilities,
             commands::window_hide_quick_paste,
