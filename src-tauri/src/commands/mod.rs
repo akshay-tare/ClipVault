@@ -694,7 +694,68 @@ pub fn vault_unlock(
             )
         })?;
     let keys = manifest.unlock(passphrase.as_deref())?;
+    *state.vault_mode.lock() = Some(match manifest.mode {
+        crate::storage::encryption::bootstrap::ProtectionMode::OsProtected => {
+            "os_protected".to_string()
+        }
+        crate::storage::encryption::bootstrap::ProtectionMode::Passphrase => {
+            "passphrase".to_string()
+        }
+    });
     let status = state.unlock_vault(manifest.vault_id, Arc::new(keys));
     emit_monitoring(&app, state.store.current_revision(), "vault_unlocked");
     Ok(status)
+}
+
+#[tauri::command]
+pub fn vault_change_protection(
+    app: AppHandle,
+    state: State<'_, Arc<AppState>>,
+    target_mode: String,
+    current_passphrase: Option<String>,
+    new_passphrase: Option<String>,
+) -> CmdResult<crate::contracts::dto::VaultStatusDto> {
+    use crate::storage::encryption::bootstrap::{ProtectionMode, VaultBootstrap};
+    use crate::storage::encryption::keys::KdfParams;
+
+    let paths = crate::storage::paths::AppPaths::resolve_default()?;
+    let manifest_path = paths.root_dir.join("vault.bootstrap.json");
+    let current = VaultBootstrap::load(&manifest_path)?.ok_or_else(|| {
+        PublicError::new(
+            crate::contracts::error::ErrorCode::StorageUnavailable,
+            "Vault manifest not found.",
+            false,
+        )
+    })?;
+
+    // Re-authenticate against current wrapper before transitioning (fail closed).
+    let keys = current.unlock(current_passphrase.as_deref())?;
+    let next_manifest = match target_mode.as_str() {
+        "passphrase" => {
+            let pw = new_passphrase.as_deref().unwrap_or("");
+            VaultBootstrap::provision_passphrase(
+                current.vault_id.clone(),
+                &keys,
+                pw,
+                KdfParams::default(),
+            )?
+        }
+        "os_protected" => VaultBootstrap::provision_os_protected(current.vault_id.clone(), &keys)?,
+        _ => {
+            return Err(PublicError::new(
+                crate::contracts::error::ErrorCode::InvalidInput,
+                "Unsupported protection mode.",
+                false,
+            ))
+        }
+    };
+
+    // Atomic replacement: old OS wrapper is completely overwritten when switching to passphrase mode.
+    next_manifest.save_atomic(&manifest_path)?;
+    *state.vault_mode.lock() = Some(match next_manifest.mode {
+        ProtectionMode::OsProtected => "os_protected".to_string(),
+        ProtectionMode::Passphrase => "passphrase".to_string(),
+    });
+    emit_monitoring(&app, state.store.current_revision(), "vault_mode_changed");
+    Ok(state.vault_status())
 }
