@@ -92,7 +92,7 @@ A living snapshot of what is done, what is verified, and what is still pending s
 
 - [ ] Offline OCR for captured image items
 - [x] Local usage stats dashboard (100% offline — summary cards, 14-day capture chart, type breakdown, top source apps)
-- [ ] User-defined automation rules (auto-tag / transform / exclude rules)
+- [x] User-defined automation rules (auto-tag / auto-pin / auto-favorite / transform / skip rules on capture, safe regex, quick presets)
 
 ---
 

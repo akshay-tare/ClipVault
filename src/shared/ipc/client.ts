@@ -3,6 +3,8 @@ import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import type {
   AppSettings,
+  AutomationRule,
+  AutomationRuleInput,
   BackupRestoreResult,
   BackupSummary,
   ClipboardItemDetail,
@@ -74,6 +76,25 @@ let mockSettings: AppSettings = {
 let mockPaused = false;
 let mockPrivate = false;
 let mockExclusions: PrivacyExclusion[] = [];
+const mockRules: AutomationRule[] = [
+  {
+    id: 'rule-utm',
+    name: 'Clean tracking params from links',
+    enabled: true,
+    matchFormatKind: 'url',
+    matchSourceApp: null,
+    matchPattern: 'utm_',
+    matchIsRegex: false,
+    actionSkip: false,
+    actionPin: false,
+    actionFavorite: false,
+    actionTag: 'clean-link',
+    actionTransform: 'url_clean',
+    priority: 10,
+    createdAt: now - 86_400_000,
+    updatedAt: now - 86_400_000,
+  },
+];
 
 interface MockRecord extends ClipboardItemDetail {
   id: string;
@@ -662,6 +683,55 @@ export const ipc = {
 
   async removeItemTag(itemId: string, tag: string): Promise<number> {
     if (isTauriRuntime()) return invoke('item_tag_remove', { itemId, tag });
+    return mockRevision;
+  },
+
+  async listRules(): Promise<AutomationRule[]> {
+    if (isTauriRuntime()) return invoke('rules_list');
+    return [...mockRules];
+  },
+
+  async upsertRule(rule: AutomationRuleInput): Promise<AutomationRule> {
+    if (isTauriRuntime()) return invoke('rules_upsert', { rule });
+    const ts = Date.now();
+    const existingIdx = rule.id ? mockRules.findIndex((r) => r.id === rule.id) : -1;
+    const saved: AutomationRule = {
+      id: rule.id ?? `rule-${ts}`,
+      name: rule.name,
+      enabled: rule.enabled,
+      matchFormatKind: rule.matchFormatKind ?? null,
+      matchSourceApp: rule.matchSourceApp ?? null,
+      matchPattern: rule.matchPattern ?? null,
+      matchIsRegex: rule.matchIsRegex,
+      actionSkip: rule.actionSkip,
+      actionPin: rule.actionPin,
+      actionFavorite: rule.actionFavorite,
+      actionTag: rule.actionTag ?? null,
+      actionTransform: rule.actionTransform ?? null,
+      priority: rule.priority,
+      createdAt: existingIdx >= 0 ? mockRules[existingIdx].createdAt : ts,
+      updatedAt: ts,
+    };
+    if (existingIdx >= 0) mockRules[existingIdx] = saved;
+    else mockRules.push(saved);
+    mockRules.sort((a, b) => a.priority - b.priority);
+    notifyMock('settings:changed', 'rule_saved');
+    return saved;
+  },
+
+  async toggleRule(id: string, enabled: boolean): Promise<number> {
+    if (isTauriRuntime()) return invoke('rules_toggle', { id, enabled });
+    const found = mockRules.find((r) => r.id === id);
+    if (found) found.enabled = enabled;
+    notifyMock('settings:changed', 'rule_toggled');
+    return mockRevision;
+  },
+
+  async deleteRule(id: string): Promise<number> {
+    if (isTauriRuntime()) return invoke('rules_delete', { id });
+    const idx = mockRules.findIndex((r) => r.id === id);
+    if (idx >= 0) mockRules.splice(idx, 1);
+    notifyMock('settings:changed', 'rule_deleted');
     return mockRevision;
   },
 

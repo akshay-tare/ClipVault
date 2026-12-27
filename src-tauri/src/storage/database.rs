@@ -25,9 +25,14 @@ const MIGRATIONS: &[(i64, &str, &str)] = &[
         "0004_p1_organization",
         include_str!("../../migrations/0004_p1_organization.sql"),
     ),
+    (
+        5,
+        "0005_automation_rules",
+        include_str!("../../migrations/0005_automation_rules.sql"),
+    ),
 ];
 
-pub const CURRENT_SCHEMA_VERSION: u32 = 4;
+pub const CURRENT_SCHEMA_VERSION: u32 = 5;
 
 pub fn open_database(path: &Path, clock: &dyn Clock) -> CoreResult<Connection> {
     let conn = Connection::open(path)

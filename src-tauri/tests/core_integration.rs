@@ -397,3 +397,91 @@ fn usage_stats_aggregates_counts_types_and_top_apps() {
     assert_eq!(stats.top_apps[0].app_name, "Visual Studio Code");
     assert_eq!(stats.top_apps[0].count, 3);
 }
+
+#[test]
+fn automation_rules_crud_and_evaluation() {
+    use clipvault_lib::contracts::dto::AutomationRuleInputDto;
+    use clipvault_lib::core::rules::evaluate_rules;
+    use clipvault_lib::core::transformations::TransformKind;
+
+    let (_tmp, store) = setup_store();
+    let now_ms = 1_700_000_000_000_i64;
+
+    let (clean_rule, _) = store
+        .upsert_rule(
+            &AutomationRuleInputDto {
+                id: None,
+                name: "Clean UTM links".to_string(),
+                enabled: true,
+                match_format_kind: Some("url".to_string()),
+                match_source_app: None,
+                match_pattern: Some("utm_".to_string()),
+                match_is_regex: false,
+                action_skip: false,
+                action_pin: true,
+                action_favorite: false,
+                action_tag: Some("clean-link".to_string()),
+                action_transform: Some("url_clean".to_string()),
+                priority: 10,
+            },
+            now_ms,
+        )
+        .expect("create clean rule");
+
+    store
+        .upsert_rule(
+            &AutomationRuleInputDto {
+                id: None,
+                name: "Skip noise".to_string(),
+                enabled: true,
+                match_format_kind: Some("text".to_string()),
+                match_source_app: Some("NoiseApp".to_string()),
+                match_pattern: Some("^temp:".to_string()),
+                match_is_regex: true,
+                action_skip: true,
+                action_pin: false,
+                action_favorite: false,
+                action_tag: None,
+                action_transform: None,
+                priority: 20,
+            },
+            now_ms,
+        )
+        .expect("create skip rule");
+
+    let rules = store.list_rules().expect("list rules");
+    assert_eq!(rules.len(), 2);
+
+    let url_outcome = evaluate_rules(
+        &rules,
+        FormatKind::Url,
+        Some("Browser"),
+        Some("https://example.com?utm_source=x&id=1"),
+    );
+    assert!(!url_outcome.skip);
+    assert!(url_outcome.pin);
+    assert_eq!(url_outcome.tags, vec!["clean-link".to_string()]);
+    assert_eq!(url_outcome.transform, Some(TransformKind::UrlClean));
+
+    let skip_outcome = evaluate_rules(
+        &rules,
+        FormatKind::Text,
+        Some("My NoiseApp Window"),
+        Some("temp: scratch value"),
+    );
+    assert!(skip_outcome.skip);
+
+    store.toggle_rule(&clean_rule.id, false, now_ms + 1).expect("toggle off");
+    let rules_after = store.list_rules().expect("list rules after toggle");
+    let disabled_outcome = evaluate_rules(
+        &rules_after,
+        FormatKind::Url,
+        Some("Browser"),
+        Some("https://example.com?utm_source=x"),
+    );
+    assert!(!disabled_outcome.pin);
+    assert!(disabled_outcome.transform.is_none());
+
+    store.delete_rule(&clean_rule.id).expect("delete rule");
+    assert_eq!(store.list_rules().expect("list").len(), 1);
+}

@@ -443,6 +443,51 @@ pub fn get_usage_stats(
 }
 
 #[tauri::command]
+pub fn rules_list(
+    state: State<'_, Arc<AppState>>,
+) -> CmdResult<Vec<crate::contracts::dto::AutomationRuleDto>> {
+    state.store.list_rules().map_err(Into::into)
+}
+
+#[tauri::command]
+pub fn rules_upsert(
+    app: AppHandle,
+    state: State<'_, Arc<AppState>>,
+    rule: crate::contracts::dto::AutomationRuleInputDto,
+) -> CmdResult<crate::contracts::dto::AutomationRuleDto> {
+    let (dto, rev) = state
+        .store
+        .upsert_rule(&rule, state.clock.now_millis())?;
+    emit_settings(&app, rev, "rule_saved");
+    Ok(dto)
+}
+
+#[tauri::command]
+pub fn rules_toggle(
+    app: AppHandle,
+    state: State<'_, Arc<AppState>>,
+    id: String,
+    enabled: bool,
+) -> CmdResult<u64> {
+    let rev = state
+        .store
+        .toggle_rule(&id, enabled, state.clock.now_millis())?;
+    emit_settings(&app, rev, "rule_toggled");
+    Ok(rev)
+}
+
+#[tauri::command]
+pub fn rules_delete(
+    app: AppHandle,
+    state: State<'_, Arc<AppState>>,
+    id: String,
+) -> CmdResult<u64> {
+    let rev = state.store.delete_rule(&id)?;
+    emit_settings(&app, rev, "rule_deleted");
+    Ok(rev)
+}
+
+#[tauri::command]
 pub fn backup_export(
     state: State<'_, Arc<AppState>>,
     destination: String,

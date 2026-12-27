@@ -18,6 +18,7 @@ import {
   Plus,
   X,
   BarChart3,
+  Wand2,
 } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '@/app/store/hooks';
 import {
@@ -50,6 +51,7 @@ import { ItemInspector } from '@/features/item-inspector/ItemInspector';
 import { SettingsView } from '@/features/settings/SettingsView';
 import { SnippetsView } from '@/features/snippets/SnippetsView';
 import { StatsView } from '@/features/stats/StatsView';
+import { RulesView } from '@/features/rules/RulesView';
 import { formatKindLabel } from '@/entities/format';
 
 const NAV_PRIMARY: Array<{ id: NavSection; label: string; icon: typeof Clock }> = [
@@ -57,6 +59,7 @@ const NAV_PRIMARY: Array<{ id: NavSection; label: string; icon: typeof Clock }> 
   { id: 'pinned', label: 'Pinned', icon: Pin },
   { id: 'favorites', label: 'Favorites', icon: Star },
   { id: 'snippets', label: 'Snippets', icon: Code2 },
+  { id: 'rules', label: 'Rules', icon: Wand2 },
   { id: 'stats', label: 'Stats', icon: BarChart3 },
 ];
 
@@ -94,6 +97,7 @@ export function MainWindow() {
   const isTrash = ui.activeNav === 'trash';
   const isSettings = ui.activeNav === 'settings';
   const isSnippets = ui.activeNav === 'snippets';
+  const isRules = ui.activeNav === 'rules';
   const isStats = ui.activeNav === 'stats';
 
   // Apply theme & reduced motion
@@ -140,7 +144,7 @@ export function MainWindow() {
   }, []);
 
   const loadList = useCallback(async () => {
-    if (isSettings || isStats) return;
+    if (isSettings || isStats || isRules) return;
     setLoadingList(true);
     try {
       const sinceMs =
@@ -198,6 +202,7 @@ export function MainWindow() {
   }, [
     isSettings,
     isStats,
+    isRules,
     isTrash,
     ui.activeNav,
     ui.formatFilter,
@@ -581,6 +586,8 @@ export function MainWindow() {
           />
         ) : isSnippets ? (
           <SnippetsView onToast={toast} />
+        ) : isRules ? (
+          <RulesView onToast={toast} />
         ) : isStats ? (
           <StatsView onToast={toast} />
         ) : (
@@ -856,7 +863,7 @@ export function MainWindow() {
         </div>
 
         <div className="flex items-center gap-4">
-          {!isSettings && !isStats && <span>{totalCount.toLocaleString()} items</span>}
+          {!isSettings && !isStats && !isRules && <span>{totalCount.toLocaleString()} items</span>}
           <span>{settings.shortcutQuickPaste}</span>
         </div>
       </footer>

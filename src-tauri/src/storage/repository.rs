@@ -1329,6 +1329,204 @@ impl Store {
         })
     }
 
+    pub fn list_rules(&self) -> CoreResult<Vec<crate::contracts::dto::AutomationRuleDto>> {
+        use crate::contracts::dto::AutomationRuleDto;
+
+        let conn = self.conn.lock();
+        let mut stmt = conn
+            .prepare(
+                "SELECT public_id, name, enabled, match_format_kind, match_source_app,
+                        match_pattern, match_is_regex, action_skip, action_pin, action_favorite,
+                        action_tag, action_transform, priority, created_at, updated_at
+                 FROM automation_rules
+                 ORDER BY priority ASC, id ASC",
+            )
+            .map_err(map_db_err)?;
+
+        let rows = stmt
+            .query_map([], |r| {
+                Ok(AutomationRuleDto {
+                    id: r.get(0)?,
+                    name: r.get(1)?,
+                    enabled: r.get::<_, i64>(2)? != 0,
+                    match_format_kind: r.get(3)?,
+                    match_source_app: r.get(4)?,
+                    match_pattern: r.get(5)?,
+                    match_is_regex: r.get::<_, i64>(6)? != 0,
+                    action_skip: r.get::<_, i64>(7)? != 0,
+                    action_pin: r.get::<_, i64>(8)? != 0,
+                    action_favorite: r.get::<_, i64>(9)? != 0,
+                    action_tag: r.get(10)?,
+                    action_transform: r.get(11)?,
+                    priority: r.get(12)?,
+                    created_at: r.get(13)?,
+                    updated_at: r.get(14)?,
+                })
+            })
+            .map_err(map_db_err)?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(map_db_err)?;
+
+        Ok(rows)
+    }
+
+    pub fn upsert_rule(
+        &self,
+        input: &crate::contracts::dto::AutomationRuleInputDto,
+        now_ms: i64,
+    ) -> CoreResult<(crate::contracts::dto::AutomationRuleDto, u64)> {
+        use crate::contracts::dto::AutomationRuleDto;
+
+        let name = input.name.trim();
+        if name.is_empty() {
+            return Err(CoreError::InvalidInput("Rule name cannot be empty.".into()));
+        }
+
+        let clean_opt = |opt: &Option<String>| -> Option<String> {
+            opt.as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(ToOwned::to_owned)
+        };
+
+        let match_format_kind = clean_opt(&input.match_format_kind);
+        let match_source_app = clean_opt(&input.match_source_app);
+        let match_pattern = clean_opt(&input.match_pattern);
+        let action_tag = clean_opt(&input.action_tag);
+        let action_transform = clean_opt(&input.action_transform);
+
+        if input.match_is_regex {
+            if let Some(ref pat) = match_pattern {
+                compile_safe_regex(pat, false)?;
+            }
+        }
+        if let Some(ref t) = action_transform {
+            if crate::core::rules::parse_transform_kind(t).is_none() {
+                return Err(CoreError::InvalidInput(format!("Unknown transform: {t}")));
+            }
+        }
+
+        let conn = self.conn.lock();
+        let (public_id, created_at) = if let Some(ref existing_id) = input.id {
+            let existing_created: Option<i64> = conn
+                .query_row(
+                    "SELECT created_at FROM automation_rules WHERE public_id = ?1",
+                    [existing_id],
+                    |r| r.get(0),
+                )
+                .optional()
+                .map_err(map_db_err)?;
+            let created = existing_created.ok_or(CoreError::ItemNotFound)?;
+            conn.execute(
+                "UPDATE automation_rules
+                 SET name = ?1, enabled = ?2, match_format_kind = ?3, match_source_app = ?4,
+                     match_pattern = ?5, match_is_regex = ?6, action_skip = ?7, action_pin = ?8,
+                     action_favorite = ?9, action_tag = ?10, action_transform = ?11,
+                     priority = ?12, updated_at = ?13
+                 WHERE public_id = ?14",
+                params![
+                    name,
+                    if input.enabled { 1 } else { 0 },
+                    match_format_kind,
+                    match_source_app,
+                    match_pattern,
+                    if input.match_is_regex { 1 } else { 0 },
+                    if input.action_skip { 1 } else { 0 },
+                    if input.action_pin { 1 } else { 0 },
+                    if input.action_favorite { 1 } else { 0 },
+                    action_tag,
+                    action_transform,
+                    input.priority,
+                    now_ms,
+                    existing_id,
+                ],
+            )
+            .map_err(map_db_err)?;
+            (existing_id.clone(), created)
+        } else {
+            let pid = new_public_id();
+            conn.execute(
+                "INSERT INTO automation_rules (
+                    public_id, name, enabled, match_format_kind, match_source_app,
+                    match_pattern, match_is_regex, action_skip, action_pin, action_favorite,
+                    action_tag, action_transform, priority, created_at, updated_at
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
+                params![
+                    pid,
+                    name,
+                    if input.enabled { 1 } else { 0 },
+                    match_format_kind,
+                    match_source_app,
+                    match_pattern,
+                    if input.match_is_regex { 1 } else { 0 },
+                    if input.action_skip { 1 } else { 0 },
+                    if input.action_pin { 1 } else { 0 },
+                    if input.action_favorite { 1 } else { 0 },
+                    action_tag,
+                    action_transform,
+                    input.priority,
+                    now_ms,
+                    now_ms,
+                ],
+            )
+            .map_err(map_db_err)?;
+            (pid, now_ms)
+        };
+        drop(conn);
+
+        let rev = self.bump_revision();
+        Ok((
+            AutomationRuleDto {
+                id: public_id,
+                name: name.to_string(),
+                enabled: input.enabled,
+                match_format_kind,
+                match_source_app,
+                match_pattern,
+                match_is_regex: input.match_is_regex,
+                action_skip: input.action_skip,
+                action_pin: input.action_pin,
+                action_favorite: input.action_favorite,
+                action_tag,
+                action_transform,
+                priority: input.priority,
+                created_at,
+                updated_at: now_ms,
+            },
+            rev,
+        ))
+    }
+
+    pub fn toggle_rule(&self, public_id: &str, enabled: bool, now_ms: i64) -> CoreResult<u64> {
+        let conn = self.conn.lock();
+        let affected = conn
+            .execute(
+                "UPDATE automation_rules SET enabled = ?1, updated_at = ?2 WHERE public_id = ?3",
+                params![if enabled { 1 } else { 0 }, now_ms, public_id],
+            )
+            .map_err(map_db_err)?;
+        drop(conn);
+        if affected == 0 {
+            return Err(CoreError::ItemNotFound);
+        }
+        Ok(self.bump_revision())
+    }
+
+    pub fn delete_rule(&self, public_id: &str) -> CoreResult<u64> {
+        let conn = self.conn.lock();
+        let affected = conn
+            .execute(
+                "DELETE FROM automation_rules WHERE public_id = ?1",
+                [public_id],
+            )
+            .map_err(map_db_err)?;
+        drop(conn);
+        if affected == 0 {
+            return Err(CoreError::ItemNotFound);
+        }
+        Ok(self.bump_revision())
+    }
+
     pub fn export_backup(
         &self,
         destination: &Path,

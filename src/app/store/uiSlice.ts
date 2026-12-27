@@ -6,6 +6,7 @@ export type NavSection =
   | 'pinned'
   | 'favorites'
   | 'snippets'
+  | 'rules'
   | 'stats'
   | 'type:text'
   | 'type:code'

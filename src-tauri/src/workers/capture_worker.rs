@@ -150,13 +150,59 @@ pub fn spawn_capture_worker(app: AppHandle, state: Arc<AppState>) {
                     None => None,
                 };
 
-                let Some(input) = capture_result else {
+                let Some(mut input) = capture_result else {
                     continue;
                 };
                 last_seq = current_seq;
 
+                let rules = state.store.list_rules().unwrap_or_default();
+                let outcome = crate::core::rules::evaluate_rules(
+                    &rules,
+                    input.format_kind,
+                    input.source_app.as_ref().map(|a| a.display_name.as_str()),
+                    input.text_value.as_deref(),
+                );
+                if outcome.skip {
+                    state.increment_skipped();
+                    continue;
+                }
+                if let Some(transform) = outcome.transform {
+                    if !input.is_sensitive {
+                        if let Some(ref original) = input.text_value {
+                            if let Ok(transformed) =
+                                crate::core::transformations::apply_transform(original, transform)
+                            {
+                                input.payload_hash =
+                                    compute_text_hash(input.format_kind, &transformed);
+                                input.size_bytes = transformed.len() as i64;
+                                input.char_count = transformed.chars().count() as i64;
+                                let (title, preview) =
+                                    build_title_and_preview(&transformed, 80, 180);
+                                input.title = title;
+                                input.preview_text = preview;
+                                input.text_value = Some(transformed);
+                            }
+                        }
+                    }
+                }
+
                 match state.store.insert_capture(input) {
-                    Ok((_id, rev)) => {
+                    Ok((id, mut rev)) => {
+                        if outcome.pin {
+                            if let Ok(r) = state.store.set_pinned(&id, true) {
+                                rev = r;
+                            }
+                        }
+                        if outcome.favorite {
+                            if let Ok(r) = state.store.set_favorite(&id, true) {
+                                rev = r;
+                            }
+                        }
+                        for tag in &outcome.tags {
+                            if let Ok(r) = state.store.add_item_tag(&id, tag) {
+                                rev = r;
+                            }
+                        }
                         state.set_storage_error(None);
                         let _ = app.emit(
                             EVENT_HISTORY_CHANGED,
