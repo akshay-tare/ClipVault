@@ -43,6 +43,8 @@ interface HistoryViewProps {
   onDelete: (id: string) => void;
   onEmptyTrash?: () => void;
   onClearUnpinned?: () => void;
+  bulkIds?: string[];
+  onToggleBulkId?: (id: string) => void;
 }
 
 export function HistoryView({
@@ -71,6 +73,8 @@ export function HistoryView({
   onDelete,
   onEmptyTrash,
   onClearUnpinned,
+  bulkIds = [],
+  onToggleBulkId,
 }: HistoryViewProps) {
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -295,7 +299,13 @@ export function HistoryView({
                         key={item.id}
                         role="button"
                         tabIndex={0}
-                        onClick={() => onSelect(item.id)}
+                        onClick={(e) => {
+                          if ((e.ctrlKey || e.metaKey) && onToggleBulkId) {
+                            onToggleBulkId(item.id);
+                          } else {
+                            onSelect(item.id);
+                          }
+                        }}
                         onKeyDown={(e) => {
                           if (e.key === 'Enter' || e.key === ' ') {
                             e.preventDefault();
@@ -305,7 +315,7 @@ export function HistoryView({
                         className={cn(
                           'cv-focus group flex cursor-pointer items-center gap-3 rounded-[10px] border transition-colors duration-100',
                           compact ? 'px-2.5 py-2' : 'px-3.5 py-3',
-                          selected
+                          selected || bulkIds.includes(item.id)
                             ? 'border-[var(--primary)] bg-[var(--primary-soft)] shadow-[inset_0_0_0_1px_var(--primary)]'
                             : 'border-[var(--border)]/70 bg-[var(--surface)] hover:border-[var(--border)] hover:bg-[var(--raised)]/60',
                         )}
