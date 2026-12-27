@@ -46,7 +46,7 @@ Everything stays on your device—from instant full-text search and regex filter
 | **Event-Driven Capture** | Native Windows `WM_CLIPBOARDUPDATE` listener with `OpenClipboard` retry backoff and sequence checks. Captures text, code, URLs, emails, PNG images (prioritized before browser text/URL fallbacks), and `CF_HDROP` file references. |
 | **Smart File-Ref Previews** | File Explorer image copies store lightweight paths only (never duplicating bytes), show safe read-only thumbnail previews (≤ 15 MB) with missing-file warnings, and appear under both **Files** and **Images**. |
 | **Instant Search & Regex** | SQLite **FTS5** literal search with exact substring fallback, match-case (`Aa`), and safe bounded Rust `regex` mode (`.*`) with inline syntax validation. |
-| **Quick Paste Overlay** | Press `Ctrl+Shift+V` from anywhere. Draggable header bar, expand-to-full-window button, **Recent / Pinned / Favorites** tabs, `↑`/`↓` navigation, `Enter` & `Alt+1–9` paste, `Esc` dismiss, and safe manual-paste fallback. |
+| **Quick Paste Overlay** | Press `Ctrl+Shift+Space` from anywhere. Draggable header bar, expand-to-full-window button, **Recent / Pinned / Favorites** tabs, `↑`/`↓` navigation, `Enter` & `Alt+1–9` paste, `Esc` dismiss, and safe manual-paste fallback. |
 | **Organization & Snippets** | Retention-protected **Pins**, **Favorites**, **Collections** (filter & assign without losing items on delete), **Tags**, **Trash** (restore/purge/empty), and editable **Snippets** with live `{{variable}}` templates. |
 | **Non-Destructive Transforms** | One-click `Trim`, `UPPER`, `lower`, `Format JSON`, and `Clean URL` (strips `utm_*`, `fbclid`, `gclid`, etc.) without altering stored originals. |
 | **Midnight Violet UI** | Clean three-pane workspace with **Dark**, **Light**, and **System** themes, reduced-motion support, and native system tray integration. |
@@ -102,7 +102,7 @@ Get-FileHash .\ClipVault_0.1.0_x64-setup.exe -Algorithm SHA256
 
 | Shortcut | Scope | Action |
 | --- | --- | --- |
-| `Ctrl + Shift + V` | Global | Open / close **Quick Paste** |
+| `Ctrl + Shift + Space` | Global | Open / close **Quick Paste** |
 | `Ctrl + Shift + H` | Global | Open full **History** window |
 | `Ctrl + Shift + X` | Global | Pause / resume monitoring |
 | `Ctrl + F` | Main window | Focus search box |

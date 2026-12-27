@@ -63,7 +63,7 @@ The main ClipVault window uses a refined **Midnight Violet** three-pane layout (
 
 ### System Tray Controls
 - **Left-click tray icon:** Opens, unminimizes, and focuses the full **ClipVault** window.
-- **Right-click tray icon:** Access **Open ClipVault**, **Open Quick Paste (`Ctrl+Shift+V`)**, **Pause / Resume Monitoring**, **Toggle Private Mode**, **Lock Vault**, and **Quit ClipVault**.
+- **Right-click tray icon:** Access **Open ClipVault**, **Open Quick Paste (`Ctrl+Shift+Space`)**, **Pause / Resume Monitoring**, **Toggle Private Mode**, **Lock Vault**, and **Quit ClipVault**.
 
 ---
 
@@ -105,7 +105,7 @@ Focus the search bar anytime with `Ctrl + F`.
 
 ## 5. Quick Paste Overlay
 
-Press `Ctrl + Shift + V` from any application to open **Quick Paste** above your current work:
+Press `Ctrl + Shift + Space` from any application to open **Quick Paste** above your current work:
 
 - **Tabs:** Switch between **Recent**, **Pinned**, and **Favorites**.
 - **Format chips:** Quickly narrow to `All`, `Code`, `Link`, or `Image`.
@@ -194,7 +194,7 @@ In **Settings → Backup & Restore → Danger zone**, **Reset all local data…*
 
 | Shortcut | Scope | Action |
 | --- | --- | --- |
-| `Ctrl + Shift + V` | Global | Open / close **Quick Paste** |
+| `Ctrl + Shift + Space` | Global | Open / close **Quick Paste** |
 | `Ctrl + Shift + H` | Global | Open full **History** window |
 | `Ctrl + Shift + X` | Global | Pause / resume clipboard monitoring |
 | `Ctrl + F` | Main window | Focus search box |

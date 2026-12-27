@@ -34,7 +34,7 @@ const FEATURES = [
   {
     icon: Keyboard,
     title: 'Paste with a shortcut',
-    body: 'Open a floating Quick Paste overlay with Ctrl+Shift+V and paste without losing focus.',
+    body: 'Open a floating Quick Paste overlay with Ctrl+Shift+Space and paste without losing focus.',
   },
   {
     icon: Sliders,

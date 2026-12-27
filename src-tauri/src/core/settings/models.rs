@@ -59,7 +59,7 @@ impl Default for AppSettings {
             max_text_bytes: 2 * 1024 * 1024,
             max_image_bytes: 25 * 1024 * 1024,
             trash_expiry_days: 7,
-            shortcut_quick_paste: format!("{mod_prefix}+V"),
+            shortcut_quick_paste: format!("{mod_prefix}+Space"),
             shortcut_history: format!("{mod_prefix}+H"),
             shortcut_pin_current: format!("{mod_prefix}+P"),
             shortcut_toggle_monitoring: format!("{mod_prefix}+X"),
