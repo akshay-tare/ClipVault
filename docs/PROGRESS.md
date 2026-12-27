@@ -1,6 +1,6 @@
 # ClipVault — Progress & Roadmap
 
-> Last updated: **2026-12-27** · Current release: **[v0.2.0](https://github.com/akshay-tare/ClipVault/releases/tag/v0.2.0)** · Live site: **[akshay-tare.github.io/ClipVault](https://akshay-tare.github.io/ClipVault/)**
+> Last updated: **2026-12-27** · Current release: **[v0.3.0](https://github.com/akshay-tare/ClipVault/releases/tag/v0.3.0)** · Live site: **[akshay-tare.github.io/ClipVault](https://akshay-tare.github.io/ClipVault/)**
 
 A living snapshot of what is done, what is verified, and what is still pending so we can pick right back up cleanly.
 
@@ -13,7 +13,7 @@ A living snapshot of what is done, what is verified, and what is still pending s
 | Public repository | `https://github.com/akshay-tare/ClipVault` |
 | Private specs & design archive | `https://github.com/akshay-tare/ClipVault-Docs` (mirrored locally in gitignored `Reference/`) |
 | Landing page (GitHub Pages) | `https://akshay-tare.github.io/ClipVault/` |
-| Latest release | `v0.2.0` (Windows `.exe`/`.msi`, macOS universal `.dmg`/`.tar.gz`, Linux `.AppImage`/`.deb`/`.rpm`) |
+| Latest release | `v0.3.0` (Windows `.exe`/`.msi`, macOS universal `.dmg`/`.tar.gz`, Linux `.AppImage`/`.deb`/`.rpm`) |
 | Main branch protection | Ruleset `#30631224` — requires PR + `Frontend (Lint, Typecheck, Test, Build)` + `Rust & SQLCipher (Windows)` |
 | Release tag protection | Ruleset `#30631226` — protects `v*` tags |
 | Support | `https://buymeacoffee.com/akshaytare` |

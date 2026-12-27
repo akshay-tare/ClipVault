@@ -64,7 +64,7 @@ const FAQS = [
   },
   {
     q: 'Which operating systems are supported?',
-    a: 'ClipVault v0.2.0 ships native installers for Windows x64 (.exe / .msi), macOS Universal (.dmg / .tar.gz, Beta), and Linux x86_64 (.AppImage / .deb / .rpm, Beta).',
+    a: 'ClipVault v0.3.0 ships native installers for Windows x64 (.exe / .msi), macOS Universal (.dmg / .tar.gz, Beta), and Linux x86_64 (.AppImage / .deb / .rpm, Beta).',
   },
   {
     q: 'Does it support regular expressions?',
@@ -131,7 +131,7 @@ export function App() {
           <div>
             <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[var(--primary)]/35 bg-[var(--primary-soft)] px-3 py-1 text-[12px] font-medium text-[var(--primary)]">
               <span className="h-2 w-2 rounded-full bg-[var(--success)]" />
-              v0.2.0 · Windows, macOS &amp; Linux
+              v0.3.0 · Windows, macOS &amp; Linux
             </div>
             <h1 className="text-[42px] font-bold leading-[1.06] tracking-tight sm:text-[58px]">
               Copy anything.
@@ -292,17 +292,17 @@ export function App() {
             Your desktop. Your ClipVault.
           </h2>
           <p className="mt-2 text-[16px] text-[var(--muted)]">
-            Latest release: <strong className="text-[var(--text)]">v0.2.0</strong> — Windows, macOS (Universal), and Linux.
+            Latest release: <strong className="text-[var(--text)]">v0.3.0</strong> — Windows, macOS (Universal), and Linux.
           </p>
         </div>
         <div className="grid gap-5 md:grid-cols-3">
           <div className="flex flex-col rounded-[14px] border border-[var(--primary)]/60 bg-gradient-to-b from-[var(--surface)] to-[var(--canvas)] p-6 shadow-[0_0_40px_rgba(136,120,250,0.12)]">
             <Monitor className="mb-4 h-8 w-8 text-[var(--primary)]" />
             <h3 className="text-[20px] font-semibold">Windows</h3>
-            <p className="mt-1 text-[13.5px] text-[var(--muted)]">x64 · v0.2.0 · <code>.exe</code> &amp; <code>.msi</code></p>
+            <p className="mt-1 text-[13.5px] text-[var(--muted)]">x64 · v0.3.0 · <code>.exe</code> &amp; <code>.msi</code></p>
             <div className="mt-6 flex flex-wrap gap-2">
               <a
-                href="https://github.com/akshay-tare/ClipVault/releases/download/v0.2.0/ClipVault_0.2.0_x64-setup.exe"
+                href="https://github.com/akshay-tare/ClipVault/releases/download/v0.3.0/ClipVault_0.3.0_x64-setup.exe"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-[8px] bg-[var(--primary)] px-4 py-2 text-[13px] font-medium text-white hover:bg-[var(--primary-hover)]"
@@ -311,7 +311,7 @@ export function App() {
                 Setup (.exe)
               </a>
               <a
-                href="https://github.com/akshay-tare/ClipVault/releases/download/v0.2.0/ClipVault_0.2.0_x64_en-US.msi"
+                href="https://github.com/akshay-tare/ClipVault/releases/download/v0.3.0/ClipVault_0.3.0_x64_en-US.msi"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-[8px] border border-[var(--border)] bg-[var(--raised)] px-3.5 py-2 text-[13px] font-medium text-[var(--text)] hover:border-[var(--primary)]"
@@ -327,7 +327,7 @@ export function App() {
             <p className="mt-1 text-[13.5px] text-[var(--muted)]">Universal (Apple silicon &amp; Intel) · Beta · <code>.dmg</code></p>
             <div className="mt-6">
               <a
-                href="https://github.com/akshay-tare/ClipVault/releases/download/v0.2.0/ClipVault_0.2.0_universal.dmg"
+                href="https://github.com/akshay-tare/ClipVault/releases/download/v0.3.0/ClipVault_0.3.0_universal.dmg"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-[8px] border border-[var(--border)] bg-[var(--raised)] px-4 py-2 text-[13px] font-medium text-[var(--text)] hover:border-[var(--primary)]"
@@ -344,7 +344,7 @@ export function App() {
             <p className="mt-1 text-[13.5px] text-[var(--muted)]">x86_64 · Beta · <code>.AppImage</code>, <code>.deb</code>, <code>.rpm</code></p>
             <div className="mt-6">
               <a
-                href="https://github.com/akshay-tare/ClipVault/releases/download/v0.2.0/ClipVault_0.2.0_amd64.AppImage"
+                href="https://github.com/akshay-tare/ClipVault/releases/download/v0.3.0/ClipVault_0.3.0_amd64.AppImage"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-[8px] border border-[var(--border)] bg-[var(--raised)] px-4 py-2 text-[13px] font-medium text-[var(--text)] hover:border-[var(--primary)]"
@@ -401,13 +401,13 @@ export function App() {
           </p>
           <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
             <a
-              href="https://github.com/akshay-tare/ClipVault/releases/tag/v0.2.0"
+              href="https://github.com/akshay-tare/ClipVault/releases/tag/v0.3.0"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 rounded-[10px] bg-[var(--primary)] px-6 py-3 text-[15px] font-medium text-white shadow-[0_10px_30px_rgba(136,120,250,0.4)] hover:bg-[var(--primary-hover)]"
             >
               <Download className="h-4 w-4" />
-              Download ClipVault v0.2.0
+              Download ClipVault v0.3.0
             </a>
             <a
               href="https://buymeacoffee.com/akshaytare"
@@ -425,7 +425,7 @@ export function App() {
       {/* Footer */}
       <footer className="border-t border-[var(--border)] px-6 py-8">
         <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 text-[13px] text-[var(--muted)]">
-          <span>ClipVault v0.2.0 — Local-first encrypted clipboard manager</span>
+          <span>ClipVault v0.3.0 — Local-first encrypted clipboard manager</span>
           <div className="flex flex-wrap gap-6">
             <a href="https://github.com/akshay-tare/ClipVault" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--text)]">GitHub</a>
             <a href="https://github.com/akshay-tare/ClipVault/releases" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--text)]">Releases</a>
