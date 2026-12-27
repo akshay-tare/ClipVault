@@ -13,61 +13,66 @@ import {
   Download,
   Lock,
   Coffee,
+  EyeOff,
+  Ban,
+  HardDrive,
 } from 'lucide-react';
+
+const base = import.meta.env.BASE_URL;
 
 const FEATURES = [
   {
     icon: Layers,
     title: 'Never lose a useful copy',
-    body: 'Keep a searchable history of text, code, links, images, and file references.',
+    body: 'Keep a searchable history of text, code, links, images, and file references with smart thumbnails.',
   },
   {
     icon: Search,
     title: 'Find it in seconds',
-    body: 'Use instant FTS5 search and bounded regular-expression filters to narrow your history.',
+    body: 'Instant SQLite FTS5 search (0.86 ms p95 on 100k items) plus bounded Rust regex filters.',
   },
   {
     icon: Pin,
     title: 'Keep the important things',
-    body: 'Pin frequently reused items and snippets so routine cleanup never removes them.',
+    body: 'Pin snippets, organize collections and tags, and reuse templates with {{variable}} placeholders.',
   },
   {
     icon: Keyboard,
     title: 'Paste with a shortcut',
-    body: 'Open a floating Quick Paste overlay with Ctrl+Shift+Space and paste without losing focus.',
+    body: 'Open Quick Paste with Ctrl+Shift+Space, navigate with arrows, and paste with Enter or Alt+1–9.',
   },
   {
     icon: Sliders,
     title: 'Built for your workflow',
-    body: 'Organize with collections and tags, preview files safely, and run non-destructive transforms.',
+    body: 'Non-destructive JSON, URL, and case transforms, date/source filters, bulk actions, and CSV export.',
   },
   {
     icon: Lock,
     title: 'Encrypted at rest',
-    body: 'SQLCipher database, per-object AES-256-GCM attachments, DPAPI keys, and age-encrypted backups.',
+    body: 'SQLCipher database, per-object AES-256-GCM attachments, DPAPI or Argon2id passphrase unlock, and age backups.',
   },
 ];
 
 const FAQS = [
   {
     q: 'Does ClipVault work offline?',
-    a: 'Yes. The installed desktop application operates completely offline with no account, cloud sync, or telemetry.',
+    a: 'Yes. The installed desktop application runs completely offline with no account, cloud sync, or telemetry.',
   },
   {
     q: 'Does it send clipboard data to the cloud?',
-    a: 'No. All clipboard history, previews, snippets, and search indexes stay on your device and are encrypted at rest with SQLCipher.',
+    a: 'No. All clipboard history, previews, snippets, and FTS5 search indexes stay on your device encrypted at rest with SQLCipher.',
   },
   {
     q: 'Which operating systems are supported?',
-    a: 'Windows x64 (v0.1.0 MSI & NSIS installers) is built and tested. macOS and Linux (X11/Wayland) native adapters are planned.',
+    a: 'ClipVault v0.2.0 ships native installers for Windows x64 (.exe / .msi), macOS Universal (.dmg / .tar.gz, Beta), and Linux x86_64 (.AppImage / .deb / .rpm, Beta).',
   },
   {
     q: 'Does it support regular expressions?',
-    a: 'Yes. Toggle regex mode (.*) directly in the History workspace or Quick Paste to run safe, bounded Rust regular expressions.',
+    a: 'Yes. Toggle regex mode (.*) directly in History or Quick Paste to run safe, bounded Rust regular expressions.',
   },
   {
     q: 'What about passwords and confidential information?',
-    a: 'ClipVault respects OS confidential clipboard flags, supports per-app exclusions, offers Private mode, and applies best-effort secret detection.',
+    a: 'ClipVault respects OS confidential clipboard flags, supports per-app exclusions, offers Private mode and Vault Lock, and applies best-effort secret detection.',
   },
 ];
 
@@ -77,7 +82,7 @@ export function App() {
   return (
     <div className="min-h-screen bg-[var(--canvas)] text-[var(--text)]">
       {/* Sticky Header */}
-      <header className="sticky top-0 z-30 border-b border-[var(--border)]/70 bg-[var(--canvas)]/90 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-[var(--border)]/70 bg-[var(--canvas)]/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-[1200px] items-center justify-between px-6 py-3.5">
           <a href="#" className="flex items-center gap-2.5 font-bold tracking-tight text-[var(--text)]">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" className="h-7 w-7" fill="none">
@@ -91,15 +96,16 @@ export function App() {
           </a>
 
           <nav className="hidden items-center gap-7 text-[14px] text-[var(--muted)] md:flex">
-            <a href="#features" className="hover:text-[var(--text)]">Features</a>
-            <a href="#privacy" className="hover:text-[var(--text)]">Privacy</a>
-            <a href="#downloads" className="hover:text-[var(--text)]">Downloads</a>
-            <a href="#faq" className="hover:text-[var(--text)]">FAQ</a>
+            <a href="#features" className="transition-colors hover:text-[var(--text)]">Features</a>
+            <a href="#quick-paste" className="transition-colors hover:text-[var(--text)]">Quick Paste</a>
+            <a href="#privacy" className="transition-colors hover:text-[var(--text)]">Privacy</a>
+            <a href="#downloads" className="transition-colors hover:text-[var(--text)]">Downloads</a>
+            <a href="#faq" className="transition-colors hover:text-[var(--text)]">FAQ</a>
             <a
               href="https://buymeacoffee.com/akshaytare"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-[var(--text)] hover:text-[var(--primary)]"
+              className="inline-flex items-center gap-1.5 text-[var(--text)] transition-colors hover:text-[var(--primary)]"
             >
               <Coffee className="h-3.5 w-3.5" />
               Support
@@ -108,7 +114,7 @@ export function App() {
 
           <a
             href="#downloads"
-            className="inline-flex items-center gap-2 rounded-[8px] bg-[var(--primary)] px-4 py-2 text-[13.5px] font-medium text-white hover:bg-[var(--primary-hover)]"
+            className="inline-flex items-center gap-2 rounded-[9px] bg-[var(--primary)] px-4 py-2 text-[13.5px] font-medium text-white shadow-[0_0_24px_rgba(136,120,250,0.35)] transition-colors hover:bg-[var(--primary-hover)]"
           >
             <Download className="h-4 w-4" />
             Download
@@ -116,48 +122,75 @@ export function App() {
         </div>
       </header>
 
-      {/* Hero */}
-      <section className="relative overflow-hidden px-6 py-20 md:py-28">
-        <div
-          className="pointer-events-none absolute left-1/2 top-1/2 -z-0 h-[420px] w-[720px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-20 blur-[110px]"
-          style={{ background: '#8878fa' }}
-        />
-        <div className="relative z-10 mx-auto max-w-[900px] text-center">
-          <h1 className="text-[40px] font-bold leading-[1.08] tracking-tight sm:text-[56px]">
-            Copy anything. Find everything. Paste instantly.
-          </h1>
-          <p className="mx-auto mt-5 max-w-2xl text-[17px] leading-relaxed text-[var(--muted)]">
-            Search your copy history, save frequently used snippets, and paste instantly with
-            ClipVault — a local, encrypted clipboard manager for Windows, macOS, and Linux.
-          </p>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
-            <a
-              href="#downloads"
-              className="inline-flex items-center gap-2 rounded-[10px] bg-[var(--primary)] px-6 py-3 text-[15px] font-medium text-white hover:bg-[var(--primary-hover)]"
-            >
-              <Download className="h-4 w-4" />
-              Download ClipVault
-            </a>
-            <a
-              href="#features"
-              className="inline-flex items-center gap-2 rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-6 py-3 text-[15px] font-medium text-[var(--text)] hover:border-[var(--primary)]"
-            >
-              See how it works
-            </a>
+      {/* Hero Section */}
+      <section className="bg-grid relative overflow-hidden px-6 pb-24 pt-16 md:pt-24">
+        <div className="glow-violet pointer-events-none absolute right-[8%] top-[10%] h-[460px] w-[620px] rounded-full" />
+        <div className="glow-violet pointer-events-none absolute left-[-10%] top-[40%] h-[340px] w-[420px] rounded-full opacity-40" />
+
+        <div className="relative z-10 mx-auto grid max-w-[1200px] items-center gap-12 lg:grid-cols-[0.92fr_1.18fr]">
+          <div>
+            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[var(--primary)]/35 bg-[var(--primary-soft)] px-3 py-1 text-[12px] font-medium text-[var(--primary)]">
+              <span className="h-2 w-2 rounded-full bg-[var(--success)]" />
+              v0.2.0 · Windows, macOS &amp; Linux
+            </div>
+            <h1 className="text-[42px] font-bold leading-[1.06] tracking-tight sm:text-[58px]">
+              Copy anything.
+              <br />
+              <span className="bg-gradient-to-r from-[#f3f4f6] via-[#c4b5fd] to-[#8878fa] bg-clip-text text-transparent">
+                Find everything.
+              </span>
+              <br />
+              Paste instantly.
+            </h1>
+            <p className="mt-5 max-w-lg text-[16.5px] leading-relaxed text-[var(--muted)]">
+              Search your copy history in under a millisecond, save frequently used snippets, and
+              paste instantly with ClipVault — a 100% local, SQLCipher-encrypted clipboard manager.
+            </p>
+            <div className="mt-8 flex flex-wrap items-center gap-3.5">
+              <a
+                href="#downloads"
+                className="inline-flex items-center gap-2 rounded-[10px] bg-[var(--primary)] px-6 py-3 text-[15px] font-medium text-white shadow-[0_10px_30px_rgba(136,120,250,0.4)] transition-colors hover:bg-[var(--primary-hover)]"
+              >
+                <Download className="h-4 w-4" />
+                Download ClipVault
+              </a>
+              <a
+                href="#quick-paste"
+                className="inline-flex items-center gap-2 rounded-[10px] border border-[var(--border)] bg-[var(--surface)]/80 px-6 py-3 text-[15px] font-medium text-[var(--text)] backdrop-blur transition-colors hover:border-[var(--primary)]"
+              >
+                See how it works
+              </a>
+            </div>
+            <p className="mt-5 flex items-center gap-2 text-[13px] text-[var(--muted)]">
+              <ShieldCheck className="h-4 w-4 text-[var(--success)]" />
+              Local SQLCipher vault · No account · No cloud sync
+            </p>
           </div>
-          <p className="mt-5 text-[13px] text-[var(--muted)]">
-            <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[var(--success)]" />
-            Local SQLCipher vault. No account. No cloud sync.
-          </p>
+
+          {/* Hero App Screenshot */}
+          <div className="relative">
+            <div className="screenshot-frame overflow-hidden rounded-[14px] bg-[var(--surface)]">
+              <img
+                src={`${base}screenshots/history.png`}
+                alt="ClipVault Midnight Violet clipboard history workspace preview"
+                className="block w-full object-cover"
+              />
+            </div>
+            <p className="mt-2.5 text-right text-[11.5px] text-[var(--muted)]">
+              Design preview · Midnight Violet dark workspace
+            </p>
+          </div>
         </div>
       </section>
 
-      {/* Features */}
+      {/* Feature Grid */}
       <section id="features" className="mx-auto max-w-[1200px] px-6 py-20">
         <div className="mb-12 text-center">
-          <h2 className="text-[32px] font-bold tracking-tight">Everything you copy, always within reach.</h2>
+          <h2 className="text-[32px] font-bold tracking-tight sm:text-[38px]">
+            Everything you copy, always within reach.
+          </h2>
           <p className="mt-2 text-[16px] text-[var(--muted)]">
-            Designed to keep keyboard-heavy workflows fast, focused, and completely local.
+            Engineered to keep keyboard-heavy workflows fast, organized, and completely private.
           </p>
         </div>
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
@@ -166,9 +199,9 @@ export function App() {
             return (
               <div
                 key={f.title}
-                className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-6"
+                className="group rounded-[14px] border border-[var(--border)] bg-gradient-to-b from-[var(--surface)] to-[var(--canvas)] p-6 transition-colors hover:border-[var(--primary)]/60"
               >
-                <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-[10px] bg-[var(--primary)]/15 text-[var(--primary)]">
+                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-[10px] border border-[var(--primary)]/25 bg-[var(--primary-soft)] text-[var(--primary)]">
                   <Icon className="h-5 w-5" />
                 </div>
                 <h3 className="text-[17px] font-semibold">{f.title}</h3>
@@ -179,9 +212,43 @@ export function App() {
         </div>
       </section>
 
-      {/* Privacy */}
+      {/* Quick Paste Showcase */}
+      <section id="quick-paste" className="relative overflow-hidden px-6 py-20">
+        <div className="glow-violet pointer-events-none absolute left-[25%] top-[20%] h-[360px] w-[520px] rounded-full opacity-60" />
+        <div className="relative z-10 mx-auto grid max-w-[1200px] items-center gap-12 lg:grid-cols-[0.82fr_1.18fr]">
+          <div>
+            <h2 className="text-[32px] font-bold tracking-tight sm:text-[38px]">
+              A shortcut away.
+            </h2>
+            <p className="mt-3 text-[15.5px] leading-relaxed text-[var(--muted)]">
+              Access your clipboard history from anywhere with Quick Paste — a draggable,
+              keyboard-first overlay that restores focus right back where you were typing.
+            </p>
+            <div className="mt-6 flex flex-wrap items-center gap-2">
+              <span className="keycap">Ctrl</span>
+              <span className="text-[var(--muted)]">+</span>
+              <span className="keycap">Shift</span>
+              <span className="text-[var(--muted)]">+</span>
+              <span className="keycap">Space</span>
+            </div>
+            <p className="mt-3 text-[12.5px] text-[var(--muted)]">
+              Conflict-free default — leaves <code className="text-[var(--text)]">Ctrl+Shift+V</code> free for paste without formatting.
+            </p>
+          </div>
+          <div className="screenshot-frame overflow-hidden rounded-[14px] bg-[var(--surface)]">
+            <img
+              src={`${base}screenshots/quick-paste.png`}
+              alt="ClipVault Quick Paste overlay floating above desktop app"
+              loading="lazy"
+              className="block w-full object-cover"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* Privacy Section */}
       <section id="privacy" className="mx-auto max-w-[1200px] px-6 py-20">
-        <div className="grid items-center gap-10 rounded-[16px] border border-[var(--border)] bg-[var(--surface)] p-8 md:grid-cols-2 md:p-12">
+        <div className="grid items-center gap-10 rounded-[18px] border border-[var(--border)] bg-gradient-to-br from-[var(--surface)] via-[var(--canvas)] to-[#161426] p-8 lg:grid-cols-[0.88fr_1.12fr] lg:p-12">
           <div>
             <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[var(--success)]/30 bg-[var(--success)]/10 px-3 py-1 text-[12px] font-medium text-[var(--success)]">
               <ShieldCheck className="h-4 w-4" />
@@ -189,57 +256,74 @@ export function App() {
             </div>
             <h2 className="text-[32px] font-bold tracking-tight">Your clipboard. Your device.</h2>
             <p className="mt-3 text-[15px] leading-relaxed text-[var(--muted)]">
-              ClipVault keeps clipboard content on your device — no account, no cloud sync, and no
-              clipboard uploads. All persisted history, FTS5 search indexes, and attachments are
-              encrypted at rest with SQLCipher and AES-256-GCM.
+              All persisted history, FTS5 indexes, previews, and attachments are encrypted at rest
+              on your device. No account, no cloud sync, and no tracking.
             </p>
+            <ul className="mt-6 space-y-3.5 text-[14px]">
+              <li className="flex items-start gap-3">
+                <HardDrive className="mt-0.5 h-4 w-4 shrink-0 text-[var(--primary)]" />
+                <span><strong className="text-[var(--text)]">SQLCipher &amp; AES-256-GCM:</strong> Encrypted DB pages, FTS5, WAL, and per-object attachment envelopes.</span>
+              </li>
+              <li className="flex items-start gap-3">
+                <EyeOff className="mt-0.5 h-4 w-4 shrink-0 text-[var(--primary)]" />
+                <span><strong className="text-[var(--text)]">Private mode &amp; Vault Lock:</strong> Pause saving or lock the vault behind Windows DPAPI or an Argon2id passphrase.</span>
+              </li>
+              <li className="flex items-start gap-3">
+                <Ban className="mt-0.5 h-4 w-4 shrink-0 text-[var(--primary)]" />
+                <span><strong className="text-[var(--text)]">Exclusions &amp; encrypted backups:</strong> Skip sensitive apps automatically and export portable <code>.cvbak.age</code> archives.</span>
+              </li>
+            </ul>
           </div>
-          <ul className="space-y-4 text-[14.5px]">
-            <li className="rounded-[10px] border border-[var(--border)] bg-[var(--canvas)] p-4">
-              <strong className="block text-[var(--text)]">SQLCipher &amp; AES-256-GCM</strong>
-              <span className="text-[var(--muted)]">Encrypted database pages, FTS5 index, WAL, and per-object attachment envelopes.</span>
-            </li>
-            <li className="rounded-[10px] border border-[var(--border)] bg-[var(--canvas)] p-4">
-              <strong className="block text-[var(--text)]">Windows user-scoped DPAPI &amp; Vault Lock</strong>
-              <span className="text-[var(--muted)]">Automatic OS-protected unlock with manual lock to hide previews and pause capture.</span>
-            </li>
-            <li className="rounded-[10px] border border-[var(--border)] bg-[var(--canvas)] p-4">
-              <strong className="block text-[var(--text)]">Encrypted age backups</strong>
-              <span className="text-[var(--muted)]">Portable passphrase-encrypted `.cvbak.age` archives; plaintext backups are disabled.</span>
-            </li>
-          </ul>
+          <div className="screenshot-frame overflow-hidden rounded-[14px] bg-[var(--surface)]">
+            <img
+              src={`${base}screenshots/privacy.png`}
+              alt="ClipVault Privacy and Security settings preview"
+              loading="lazy"
+              className="block w-full object-cover"
+            />
+          </div>
         </div>
       </section>
 
       {/* Downloads */}
       <section id="downloads" className="mx-auto max-w-[1200px] px-6 py-20">
         <div className="mb-12 text-center">
-          <h2 className="text-[32px] font-bold tracking-tight">Your desktop. Your ClipVault.</h2>
+          <h2 className="text-[32px] font-bold tracking-tight sm:text-[38px]">
+            Your desktop. Your ClipVault.
+          </h2>
           <p className="mt-2 text-[16px] text-[var(--muted)]">
-            Windows x64 v0.1.0 is ready; macOS and Linux builds are planned.
+            Latest release: <strong className="text-[var(--text)]">v0.2.0</strong> — Windows, macOS (Universal), and Linux.
           </p>
         </div>
         <div className="grid gap-5 md:grid-cols-3">
-          <div className="flex flex-col rounded-[12px] border border-[var(--primary)]/50 bg-[var(--surface)] p-6">
-            <Monitor className="mb-4 h-7 w-7 text-[var(--primary)]" />
-            <h3 className="text-[19px] font-semibold">Windows</h3>
-            <p className="mt-1 text-[13.5px] text-[var(--muted)]">x64 · v0.1.0 · MSI (4.68 MiB) &amp; NSIS (3.50 MiB)</p>
-            <div className="mt-6">
+          <div className="flex flex-col rounded-[14px] border border-[var(--primary)]/60 bg-gradient-to-b from-[var(--surface)] to-[var(--canvas)] p-6 shadow-[0_0_40px_rgba(136,120,250,0.12)]">
+            <Monitor className="mb-4 h-8 w-8 text-[var(--primary)]" />
+            <h3 className="text-[20px] font-semibold">Windows</h3>
+            <p className="mt-1 text-[13.5px] text-[var(--muted)]">x64 · v0.2.0 · <code>.exe</code> &amp; <code>.msi</code></p>
+            <div className="mt-6 flex flex-wrap gap-2">
               <a
-                href="https://github.com/akshay-tare/ClipVault/releases/latest"
+                href="https://github.com/akshay-tare/ClipVault/releases/download/v0.2.0/ClipVault_0.2.0_x64-setup.exe"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-[8px] bg-[var(--primary)] px-4 py-2 text-[13px] font-medium text-white hover:bg-[var(--primary-hover)]"
               >
                 <Download className="h-4 w-4" />
-                Download from Releases
+                Setup (.exe)
+              </a>
+              <a
+                href="https://github.com/akshay-tare/ClipVault/releases/download/v0.2.0/ClipVault_0.2.0_x64_en-US.msi"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-[8px] border border-[var(--border)] bg-[var(--raised)] px-3.5 py-2 text-[13px] font-medium text-[var(--text)] hover:border-[var(--primary)]"
+              >
+                .msi
               </a>
             </div>
           </div>
 
-          <div className="flex flex-col rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-6">
-            <Apple className="mb-4 h-7 w-7 text-[var(--primary)]" />
-            <h3 className="text-[19px] font-semibold">macOS</h3>
+          <div className="flex flex-col rounded-[14px] border border-[var(--border)] bg-gradient-to-b from-[var(--surface)] to-[var(--canvas)] p-6">
+            <Apple className="mb-4 h-8 w-8 text-[var(--primary)]" />
+            <h3 className="text-[20px] font-semibold">macOS</h3>
             <p className="mt-1 text-[13.5px] text-[var(--muted)]">Universal (Apple silicon &amp; Intel) · Beta · <code>.dmg</code></p>
             <div className="mt-6">
               <a
@@ -254,9 +338,9 @@ export function App() {
             </div>
           </div>
 
-          <div className="flex flex-col rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-6">
-            <Terminal className="mb-4 h-7 w-7 text-[var(--primary)]" />
-            <h3 className="text-[19px] font-semibold">Linux</h3>
+          <div className="flex flex-col rounded-[14px] border border-[var(--border)] bg-gradient-to-b from-[var(--surface)] to-[var(--canvas)] p-6">
+            <Terminal className="mb-4 h-8 w-8 text-[var(--primary)]" />
+            <h3 className="text-[20px] font-semibold">Linux</h3>
             <p className="mt-1 text-[13.5px] text-[var(--muted)]">x86_64 · Beta · <code>.AppImage</code>, <code>.deb</code>, <code>.rpm</code></p>
             <div className="mt-6">
               <a
@@ -274,7 +358,7 @@ export function App() {
       </section>
 
       {/* FAQ */}
-      <section id="faq" className="mx-auto max-w-[800px] px-6 py-20">
+      <section id="faq" className="mx-auto max-w-[800px] px-6 py-16">
         <h2 className="mb-8 text-center text-[32px] font-bold tracking-tight">FAQ</h2>
         <div className="space-y-3">
           {FAQS.map((item, idx) => {
@@ -282,7 +366,7 @@ export function App() {
             return (
               <div
                 key={item.q}
-                className="overflow-hidden rounded-[10px] border border-[var(--border)] bg-[var(--surface)]"
+                className="overflow-hidden rounded-[11px] border border-[var(--border)] bg-[var(--surface)]"
               >
                 <button
                   type="button"
@@ -305,15 +389,48 @@ export function App() {
         </div>
       </section>
 
+      {/* Final CTA Banner */}
+      <section className="mx-auto max-w-[1200px] px-6 pb-20 pt-6">
+        <div className="cta-banner rounded-[18px] px-6 py-14 text-center">
+          <h2 className="text-[30px] font-bold tracking-tight sm:text-[36px]">
+            Make your clipboard work for you.
+          </h2>
+          <p className="mx-auto mt-2 max-w-xl text-[15.5px] text-[var(--muted)]">
+            Keep useful copies close, find them in under a millisecond, and get back to what you
+            were doing.
+          </p>
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+            <a
+              href="https://github.com/akshay-tare/ClipVault/releases/tag/v0.2.0"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-[10px] bg-[var(--primary)] px-6 py-3 text-[15px] font-medium text-white shadow-[0_10px_30px_rgba(136,120,250,0.4)] hover:bg-[var(--primary-hover)]"
+            >
+              <Download className="h-4 w-4" />
+              Download ClipVault v0.2.0
+            </a>
+            <a
+              href="https://buymeacoffee.com/akshaytare"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-[10px] border border-[var(--border)] bg-[var(--surface)]/80 px-5 py-3 text-[14.5px] font-medium text-[var(--text)] hover:border-[var(--primary)]"
+            >
+              <Coffee className="h-4 w-4 text-[#fbbf24]" />
+              Buy Me a Coffee
+            </a>
+          </div>
+        </div>
+      </section>
+
       {/* Footer */}
       <footer className="border-t border-[var(--border)] px-6 py-8">
         <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 text-[13px] text-[var(--muted)]">
-          <span>ClipVault — Local-first encrypted clipboard manager</span>
-          <div className="flex gap-6">
-            <a href="#features" className="hover:text-[var(--text)]">Features</a>
-            <a href="#privacy" className="hover:text-[var(--text)]">Privacy</a>
-            <a href="#downloads" className="hover:text-[var(--text)]">Downloads</a>
-            <a href="#faq" className="hover:text-[var(--text)]">FAQ</a>
+          <span>ClipVault v0.2.0 — Local-first encrypted clipboard manager</span>
+          <div className="flex flex-wrap gap-6">
+            <a href="https://github.com/akshay-tare/ClipVault" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--text)]">GitHub</a>
+            <a href="https://github.com/akshay-tare/ClipVault/releases" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--text)]">Releases</a>
+            <a href="https://github.com/akshay-tare/ClipVault/blob/main/docs/user-guide/USER_GUIDE.md" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--text)]">User Guide</a>
+            <a href="https://github.com/akshay-tare/ClipVault/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--text)]">Privacy</a>
             <a
               href="https://buymeacoffee.com/akshaytare"
               target="_blank"
