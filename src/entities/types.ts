@@ -256,3 +256,37 @@ export interface UsageStats {
   topApps: SourceAppStat[];
   dailyActivity: DailyActivity[];
 }
+
+export interface AutomationRule {
+  id: string;
+  name: string;
+  enabled: boolean;
+  matchFormatKind: string | null;
+  matchSourceApp: string | null;
+  matchPattern: string | null;
+  matchIsRegex: boolean;
+  actionSkip: boolean;
+  actionPin: boolean;
+  actionFavorite: boolean;
+  actionTag: string | null;
+  actionTransform: TransformKind | null;
+  priority: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface AutomationRuleInput {
+  id?: string | null;
+  name: string;
+  enabled: boolean;
+  matchFormatKind?: string | null;
+  matchSourceApp?: string | null;
+  matchPattern?: string | null;
+  matchIsRegex: boolean;
+  actionSkip: boolean;
+  actionPin: boolean;
+  actionFavorite: boolean;
+  actionTag?: string | null;
+  actionTransform?: TransformKind | null;
+  priority: number;
+}

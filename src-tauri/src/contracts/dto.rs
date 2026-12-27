@@ -381,3 +381,41 @@ pub struct UsageStatsDto {
     pub top_apps: Vec<SourceAppStatDto>,
     pub daily_activity: Vec<DailyActivityDto>,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AutomationRuleDto {
+    pub id: String,
+    pub name: String,
+    pub enabled: bool,
+    pub match_format_kind: Option<String>,
+    pub match_source_app: Option<String>,
+    pub match_pattern: Option<String>,
+    pub match_is_regex: bool,
+    pub action_skip: bool,
+    pub action_pin: bool,
+    pub action_favorite: bool,
+    pub action_tag: Option<String>,
+    pub action_transform: Option<String>,
+    pub priority: i64,
+    pub created_at: i64,
+    pub updated_at: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AutomationRuleInputDto {
+    pub id: Option<String>,
+    pub name: String,
+    pub enabled: bool,
+    pub match_format_kind: Option<String>,
+    pub match_source_app: Option<String>,
+    pub match_pattern: Option<String>,
+    pub match_is_regex: bool,
+    pub action_skip: bool,
+    pub action_pin: bool,
+    pub action_favorite: bool,
+    pub action_tag: Option<String>,
+    pub action_transform: Option<String>,
+    pub priority: i64,
+}
