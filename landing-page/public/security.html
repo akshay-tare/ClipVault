@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ClipVault Security &amp; Privacy Architecture – SQLCipher, DPAPI &amp; Argon2id</title>
+    <meta
+      name="description"
+      content="Learn how ClipVault protects your clipboard history with SQLCipher AES-256 encryption, Windows DPAPI, Argon2id passphrase locking, CVE1 AES-256-GCM envelopes, and zero telemetry."
+    />
+    <link rel="canonical" href="https://akshay-tare.github.io/ClipVault/security.html" />
+    <meta property="og:title" content="ClipVault Security & Privacy Architecture" />
+    <meta property="og:description" content="100% local encryption at rest with SQLCipher, DPAPI, Argon2id, and age backups." />
+    <meta property="og:url" content="https://akshay-tare.github.io/ClipVault/security.html" />
+    <meta property="og:image" content="https://akshay-tare.github.io/ClipVault/screenshots/privacy.png" />
+    <link rel="stylesheet" href="./seo-page.css" />
+  </head>
+  <body>
+    <header>
+      <div class="nav-wrap">
+        <a class="brand" href="./">ClipVault</a>
+        <nav>
+          <a href="./">Home</a>
+          <a href="./features.html">Features</a>
+          <a href="./security.html" class="active">Security</a>
+          <a href="./comparison.html">Compare</a>
+          <a href="./guide.html">Guide</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <span class="badge">Zero Cloud · Fail-Closed</span>
+      <h1>Your clipboard holds passwords, tokens, and private notes. ClipVault treats it that way.</h1>
+      <p class="lead">
+        ClipVault has no backend server, no account system, and no analytics SDK. Every byte stays on
+        your machine inside a fail-closed SQLCipher-encrypted vault.
+      </p>
+
+      <div class="grid">
+        <div class="card">
+          <h3>SQLCipher AES-256 at Rest</h3>
+          <p>Database pages are encrypted with statically linked OpenSSL + SQLCipher and <code>PRAGMA temp_store = MEMORY</code>. ClipVault refuses to fall back to plaintext SQLite.</p>
+        </div>
+        <div class="card">
+          <h3>Windows DPAPI &amp; Argon2id</h3>
+          <p>Protect your vault key with user-scoped Windows DPAPI for seamless unlock, or switch to an Argon2id passphrase mode in Settings whenever you want a manual password prompt.</p>
+        </div>
+        <div class="card">
+          <h3>CVE1 Attachment Envelopes</h3>
+          <p>Captured PNG images and binary attachments are individually encrypted on disk with AES-256-GCM envelopes and tamper detection.</p>
+        </div>
+        <div class="card">
+          <h3>Encrypted <code>age</code> Backups</h3>
+          <p>Backups are always passphrase-encrypted with <code>age</code> before leaving your vault directory — plaintext vault dumps are never written by backup export.</p>
+        </div>
+      </div>
+
+      <h2>Privacy Controls Built Into Capture</h2>
+      <ul>
+        <li><strong>Confidential clipboard flags:</strong> Respects OS signals used by password managers to mark secrets as non-recordable.</li>
+        <li><strong>Per-app exclusions:</strong> Block capture from sensitive apps completely, with an optional strict mode.</li>
+        <li><strong>Best-effort secret detection:</strong> Flags private keys, API keys, and tokens so previews stay masked and sensitive items are skipped during CSV export.</li>
+        <li><strong>Private mode &amp; Vault Lock:</strong> Pause capture or lock the vault from the system tray or main window to immediately hide all previews.</li>
+      </ul>
+
+      <h2>Transparent, Open-Source Verification</h2>
+      <p>
+        Every security invariant — including SQLCipher canary scanning, wrong-key rejection, DPAPI round-trips,
+        <code>CVE1</code> tamper detection, and <code>age</code> backup verification — is covered by automated Rust
+        integration tests in <a href="https://github.com/akshay-tare/ClipVault/blob/main/src-tauri/tests/security_integration.rs"><code>security_integration.rs</code></a>.
+      </p>
+
+      <div class="cta-box">
+        <div>
+          <h3>Read the full security &amp; privacy docs</h3>
+          <p style="margin: 4px 0 0;">Audit ClipVault's open-source code directly on GitHub.</p>
+        </div>
+        <a class="btn" href="https://github.com/akshay-tare/ClipVault/blob/main/SECURITY.md">View SECURITY.md</a>
+      </div>
+    </main>
+
+    <footer>
+      <a href="./">Home</a>
+      <a href="./features.html">Features</a>
+      <a href="./comparison.html">Compare</a>
+      <a href="./guide.html">Guide</a>
+      <a href="https://github.com/akshay-tare/ClipVault">GitHub</a>
+      <a href="https://buymeacoffee.com/akshaytare">Buy Me a Coffee</a>
+    </footer>
+  </body>
+</html>
