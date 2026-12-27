@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ClipVault vs Cloud &amp; OS Clipboard Managers – Comparison</title>
+    <meta
+      name="description"
+      content="Compare ClipVault against built-in OS clipboard history and cloud-synced clipboard managers on encryption, search speed, automation rules, privacy, and offline reliability."
+    />
+    <link rel="canonical" href="https://akshay-tare.github.io/ClipVault/comparison.html" />
+    <meta property="og:title" content="ClipVault vs Cloud & OS Clipboard Managers" />
+    <meta property="og:description" content="Why local-first SQLCipher encryption beats cloud clipboard sync." />
+    <meta property="og:url" content="https://akshay-tare.github.io/ClipVault/comparison.html" />
+    <meta property="og:image" content="https://akshay-tare.github.io/ClipVault/screenshots/history.png" />
+    <link rel="stylesheet" href="./seo-page.css" />
+  </head>
+  <body>
+    <header>
+      <div class="nav-wrap">
+        <a class="brand" href="./">ClipVault</a>
+        <nav>
+          <a href="./">Home</a>
+          <a href="./features.html">Features</a>
+          <a href="./security.html">Security</a>
+          <a href="./comparison.html" class="active">Compare</a>
+          <a href="./guide.html">Guide</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <span class="badge">Honest Comparison</span>
+      <h1>Local Encrypted Vault vs. Built-In &amp; Cloud Clipboard Tools</h1>
+      <p class="lead">
+        Built-in OS history clears on reboot and lacks search. Cloud clipboard managers sync your
+        copied secrets to third-party servers. ClipVault gives you speed, power features, and
+        strong local encryption with zero cloud exposure.
+      </p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Capability</th>
+            <th>ClipVault v0.3.0</th>
+            <th>Built-In OS History</th>
+            <th>Typical Cloud Manager</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>100% offline / zero cloud</strong></td>
+            <td>Yes (no backend server)</td>
+            <td>Optional / sync-enabled</td>
+            <td>No (requires account/sync)</td>
+          </tr>
+          <tr>
+            <td><strong>SQLCipher AES-256 database</strong></td>
+            <td>Yes (fail-closed)</td>
+            <td>No</td>
+            <td>Varies by vendor</td>
+          </tr>
+          <tr>
+            <td><strong>Full-text &amp; regex search</strong></td>
+            <td>Yes (FTS5 &lt; 1 ms p95 + regex)</td>
+            <td>No</td>
+            <td>Usually basic search</td>
+          </tr>
+          <tr>
+            <td><strong>Automation rules</strong></td>
+            <td>Yes (skip, pin, tag, transform)</td>
+            <td>No</td>
+            <td>Rarely</td>
+          </tr>
+          <tr>
+            <td><strong>Offline usage stats</strong></td>
+            <td>Yes</td>
+            <td>No</td>
+            <td>Often telemetry-based</td>
+          </tr>
+          <tr>
+            <td><strong>Open source (MIT)</strong></td>
+            <td>Yes</td>
+            <td>No</td>
+            <td>Usually closed source</td>
+          </tr>
+          <tr>
+            <td><strong>Cross-device cloud sync</strong></td>
+            <td>No (by design)</td>
+            <td>Optional via OS account</td>
+            <td>Yes</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2>Who Should Choose ClipVault?</h2>
+      <ul>
+        <li><strong>Developers &amp; engineers</strong> copying API keys, terminal commands, JSON payloads, and URLs all day.</li>
+        <li><strong>Privacy-conscious users</strong> who never want clipboard contents leaving their own device.</li>
+        <li><strong>Power users</strong> who want instant keyboard recall (<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Space</kbd>), rules, snippets, and local stats.</li>
+      </ul>
+
+      <div class="cta-box">
+        <div>
+          <h3>Switch to a local encrypted clipboard vault</h3>
+          <p style="margin: 4px 0 0;">No account, no subscription, MIT open source.</p>
+        </div>
+        <a class="btn" href="https://github.com/akshay-tare/ClipVault/releases/tag/v0.3.0">Download ClipVault</a>
+      </div>
+    </main>
+
+    <footer>
+      <a href="./">Home</a>
+      <a href="./features.html">Features</a>
+      <a href="./security.html">Security</a>
+      <a href="./guide.html">Guide</a>
+      <a href="https://github.com/akshay-tare/ClipVault">GitHub</a>
+      <a href="https://buymeacoffee.com/akshaytare">Buy Me a Coffee</a>
+    </footer>
+  </body>
+</html>

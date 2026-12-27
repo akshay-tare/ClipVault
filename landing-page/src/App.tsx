@@ -95,10 +95,11 @@ export function App() {
             <span className="text-[17px]">ClipVault</span>
           </a>
 
-          <nav className="hidden items-center gap-7 text-[14px] text-[var(--muted)] md:flex">
-            <a href="#features" className="transition-colors hover:text-[var(--text)]">Features</a>
-            <a href="#quick-paste" className="transition-colors hover:text-[var(--text)]">Quick Paste</a>
-            <a href="#privacy" className="transition-colors hover:text-[var(--text)]">Privacy</a>
+          <nav className="hidden items-center gap-6 text-[14px] text-[var(--muted)] md:flex">
+            <a href={`${import.meta.env.BASE_URL}features.html`} className="transition-colors hover:text-[var(--text)]">Features</a>
+            <a href={`${import.meta.env.BASE_URL}security.html`} className="transition-colors hover:text-[var(--text)]">Security</a>
+            <a href={`${import.meta.env.BASE_URL}comparison.html`} className="transition-colors hover:text-[var(--text)]">Compare</a>
+            <a href={`${import.meta.env.BASE_URL}guide.html`} className="transition-colors hover:text-[var(--text)]">Guide</a>
             <a href="#downloads" className="transition-colors hover:text-[var(--text)]">Downloads</a>
             <a href="#faq" className="transition-colors hover:text-[var(--text)]">FAQ</a>
             <a
@@ -427,9 +428,12 @@ export function App() {
         <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 text-[13px] text-[var(--muted)]">
           <span>ClipVault v0.3.0 — Local-first encrypted clipboard manager</span>
           <div className="flex flex-wrap gap-6">
+            <a href={`${import.meta.env.BASE_URL}features.html`} className="hover:text-[var(--text)]">Features</a>
+            <a href={`${import.meta.env.BASE_URL}security.html`} className="hover:text-[var(--text)]">Security</a>
+            <a href={`${import.meta.env.BASE_URL}comparison.html`} className="hover:text-[var(--text)]">Compare</a>
+            <a href={`${import.meta.env.BASE_URL}guide.html`} className="hover:text-[var(--text)]">Guide</a>
             <a href="https://github.com/akshay-tare/ClipVault" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--text)]">GitHub</a>
             <a href="https://github.com/akshay-tare/ClipVault/releases" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--text)]">Releases</a>
-            <a href="https://github.com/akshay-tare/ClipVault/blob/main/docs/user-guide/USER_GUIDE.md" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--text)]">User Guide</a>
             <a href="https://github.com/akshay-tare/ClipVault/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--text)]">Privacy</a>
             <a
               href="https://buymeacoffee.com/akshaytare"

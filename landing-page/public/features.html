@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ClipVault Features – Quick Paste, Automation Rules, Search &amp; Stats</title>
+    <meta
+      name="description"
+      content="Explore ClipVault's features: sub-millisecond FTS5 search, Quick Paste (Ctrl+Shift+Space), local automation rules, offline usage stats, snippets, transforms, and CSV export."
+    />
+    <link rel="canonical" href="https://akshay-tare.github.io/ClipVault/features.html" />
+    <meta property="og:title" content="ClipVault Features – Fast, Encrypted Clipboard Manager" />
+    <meta property="og:description" content="Everything ClipVault offers for power users — 100% offline and encrypted." />
+    <meta property="og:url" content="https://akshay-tare.github.io/ClipVault/features.html" />
+    <meta property="og:image" content="https://akshay-tare.github.io/ClipVault/screenshots/quick-paste.png" />
+    <link rel="stylesheet" href="./seo-page.css" />
+  </head>
+  <body>
+    <header>
+      <div class="nav-wrap">
+        <a class="brand" href="./">ClipVault</a>
+        <nav>
+          <a href="./">Home</a>
+          <a href="./features.html" class="active">Features</a>
+          <a href="./security.html">Security</a>
+          <a href="./comparison.html">Compare</a>
+          <a href="./guide.html">Guide</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <span class="badge">ClipVault v0.3.0</span>
+      <h1>Built for speed, privacy, and everyday power users.</h1>
+      <p class="lead">
+        ClipVault combines native OS clipboard capture, sub-millisecond full-text search,
+        and local automation rules in a lightweight desktop app powered by Tauri and Rust.
+      </p>
+
+      <div class="grid">
+        <div class="card">
+          <h3>Quick Paste Overlay</h3>
+          <p>Press <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Space</kbd> anywhere to search, preview, and paste text, code, links, images, or file references — with a dedicated plain-text paste option.</p>
+        </div>
+        <div class="card">
+          <h3>Sub-Millisecond Search</h3>
+          <p>SQLite FTS5 (<code>unicode61</code>) literal search stays under <strong>1 ms warm p95</strong> even at 100,000 items. Toggle ReDoS-safe regex mode whenever you need pattern matching.</p>
+        </div>
+        <div class="card">
+          <h3>Automation Rules</h3>
+          <p>Match captures by content type, source app, text substring, or safe regex — then automatically skip, pin, favorite, tag, or transform items on capture.</p>
+        </div>
+        <div class="card">
+          <h3>Local Usage Stats</h3>
+          <p>Track total items, copies, pastes, vault storage, 14-day capture activity, content type breakdown, and top source apps — computed 100% offline.</p>
+        </div>
+        <div class="card">
+          <h3>Snippets &amp; Variables</h3>
+          <p>Save reusable templates with <code>{{variable}}</code> placeholders, fill them inline, and copy rendered output in seconds.</p>
+        </div>
+        <div class="card">
+          <h3>Non-Destructive Transforms</h3>
+          <p>Trim, collapse whitespace, change case, pretty-print or minify JSON, and strip tracking parameters (<code>utm_*</code>, <code>fbclid</code>, <code>gclid</code>) from URLs.</p>
+        </div>
+      </div>
+
+      <h2>File References &amp; Image Previews</h2>
+      <p>
+        When you copy image files from Windows File Explorer (<code>CF_HDROP</code>), ClipVault stores
+        the path safely without bloating your vault, shows a read-only thumbnail preview (up to 15 MB)
+        with a missing-file notice, and lists them under both <strong>Files</strong> and <strong>Images</strong>.
+      </p>
+
+      <h2>Data Portability Without Lock-In</h2>
+      <ul>
+        <li><strong>Encrypted backups (<code>.cvbak.age</code>):</strong> Mandatory passphrase-encrypted archives using <code>age</code>.</li>
+        <li><strong>Excel-compatible CSV export:</strong> UTF-8 BOM, RFC 4180 quoting, formula-injection neutralization, and sensitive items omitted by default.</li>
+      </ul>
+
+      <div class="cta-box">
+        <div>
+          <h3>Ready to try ClipVault v0.3.0?</h3>
+          <p style="margin: 4px 0 0;">Free, open-source, MIT-licensed desktop installers for Windows, macOS &amp; Linux.</p>
+        </div>
+        <a class="btn" href="https://github.com/akshay-tare/ClipVault/releases/tag/v0.3.0">Download v0.3.0</a>
+      </div>
+    </main>
+
+    <footer>
+      <a href="./">Home</a>
+      <a href="./security.html">Security</a>
+      <a href="./comparison.html">Compare</a>
+      <a href="./guide.html">Guide</a>
+      <a href="https://github.com/akshay-tare/ClipVault">GitHub</a>
+      <a href="https://buymeacoffee.com/akshaytare">Buy Me a Coffee</a>
+    </footer>
+  </body>
+</html>
