@@ -16,6 +16,8 @@ import {
   EyeOff,
   Ban,
   HardDrive,
+  Menu,
+  X,
 } from 'lucide-react';
 
 const base = import.meta.env.BASE_URL;
@@ -78,6 +80,7 @@ const FAQS = [
 
 export function App() {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
     <div className="min-h-screen bg-[var(--canvas)] text-[var(--text)]">
@@ -113,14 +116,52 @@ export function App() {
             </a>
           </nav>
 
-          <a
-            href="#downloads"
-            className="inline-flex items-center gap-2 rounded-[9px] bg-[var(--primary)] px-4 py-2 text-[13.5px] font-medium text-white shadow-[0_0_24px_rgba(136,120,250,0.35)] transition-colors hover:bg-[var(--primary-hover)]"
-          >
-            <Download className="h-4 w-4" />
-            Download
-          </a>
+          <div className="flex items-center gap-2.5">
+            <a
+              href="#downloads"
+              className="inline-flex items-center gap-2 rounded-[9px] bg-[var(--primary)] px-4 py-2 text-[13.5px] font-medium text-white shadow-[0_0_24px_rgba(136,120,250,0.35)] transition-colors hover:bg-[var(--primary-hover)]"
+            >
+              <Download className="h-4 w-4" />
+              <span className="hidden sm:inline">Download</span>
+            </a>
+            <button
+              type="button"
+              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={mobileMenuOpen}
+              onClick={() => setMobileMenuOpen((open) => !open)}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-[9px] border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] transition-colors hover:border-[var(--primary)] md:hidden"
+            >
+              {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            </button>
+          </div>
         </div>
+
+        {/* Responsive MobileMenu drawer (< md) */}
+        {mobileMenuOpen && (
+          <nav
+            aria-label="Mobile navigation"
+            className="border-t border-[var(--border)]/70 bg-[var(--surface)] px-6 py-4 md:hidden"
+          >
+            <div className="flex flex-col gap-3 text-[14.5px] text-[var(--muted)]">
+              <a href={`${base}features.html`} onClick={() => setMobileMenuOpen(false)} className="hover:text-[var(--text)]">Features</a>
+              <a href={`${base}security.html`} onClick={() => setMobileMenuOpen(false)} className="hover:text-[var(--text)]">Security</a>
+              <a href={`${base}comparison.html`} onClick={() => setMobileMenuOpen(false)} className="hover:text-[var(--text)]">Compare</a>
+              <a href={`${base}guide.html`} onClick={() => setMobileMenuOpen(false)} className="hover:text-[var(--text)]">Guide</a>
+              <a href="#downloads" onClick={() => setMobileMenuOpen(false)} className="hover:text-[var(--text)]">Downloads</a>
+              <a href="#faq" onClick={() => setMobileMenuOpen(false)} className="hover:text-[var(--text)]">FAQ</a>
+              <a
+                href="https://buymeacoffee.com/akshaytare"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setMobileMenuOpen(false)}
+                className="inline-flex items-center gap-1.5 pt-1 text-[var(--text)] hover:text-[var(--primary)]"
+              >
+                <Coffee className="h-4 w-4 text-[#fbbf24]" />
+                Support on Buy Me a Coffee
+              </a>
+            </div>
+          </nav>
+        )}
       </header>
 
       {/* Hero Section */}
