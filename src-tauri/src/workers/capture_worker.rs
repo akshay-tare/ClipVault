@@ -1,3 +1,10 @@
+//! Background clipboard capture worker thread for ClipVault.
+//!
+//! Listens for OS clipboard change notifications, enforces privacy and vault-lock
+//! gates before reading payloads, prioritizes file references and images over
+//! plain text fallbacks, evaluates automation rules, deduplicates/stores captures
+//! in SQLCipher, runs periodic retention cleanup, and emits revision-only events.
+
 use crate::app::state::AppState;
 use crate::contracts::dto::FormatKind;
 use crate::contracts::events::{RevisionEvent, EVENT_HISTORY_CHANGED, EVENT_MONITORING_CHANGED};
@@ -13,8 +20,19 @@ use std::sync::Arc;
 use std::thread;
 use tauri::{AppHandle, Emitter};
 
+/// Upper bound on decoded image pixels (width × height) to guard against huge clipboard bitmaps.
 const MAX_IMAGE_PIXELS: u64 = 64_000_000;
 
+/// Spawns the dedicated `"clipvault-capture-worker"` background thread.
+///
+/// Inputs:
+/// - `app`: Tauri application handle used to emit revision-only invalidation events.
+/// - `state`: shared [`AppState`] providing settings, store, watcher, and shutdown flags.
+///
+/// Shutdown semantics: the loop checks `state.shutdown` both before waiting and
+/// immediately after waking from `wait_for_change(1500)`, so setting `shutdown = true`
+/// causes the thread to exit cleanly within at most ~1.5 seconds (or immediately on
+/// the next clipboard event).
 pub fn spawn_capture_worker(app: AppHandle, state: Arc<AppState>) {
     thread::Builder::new()
         .name("clipvault-capture-worker".to_string())
@@ -38,6 +56,7 @@ pub fn spawn_capture_worker(app: AppHandle, state: Arc<AppState>) {
             let mut last_seq: Option<u32> = state.platform.watcher.sequence_number();
             let mut last_cleanup_ms = state.clock.now_millis();
 
+            // Cooperative shutdown loop: exits cleanly once `state.shutdown` is set.
             while !state.shutdown.load(Ordering::Relaxed) {
                 let changed = state.platform.watcher.wait_for_change(1500);
                 if state.shutdown.load(Ordering::Relaxed) {
@@ -155,6 +174,11 @@ pub fn spawn_capture_worker(app: AppHandle, state: Arc<AppState>) {
                 };
                 last_seq = current_seq;
 
+                // Automation rule execution order:
+                // 1. Evaluate enabled rules (by repository priority order).
+                // 2. If any rule requests `skip`, drop the capture before persisting.
+                // 3. Otherwise apply text transformation (if not sensitive) and recompute hash/metadata.
+                // 4. Insert the item, then apply post-insert flags (`pin`, `favorite`, `tags`).
                 let rules = state.store.list_rules().unwrap_or_default();
                 let outcome = crate::core::rules::evaluate_rules(
                     &rules,
@@ -228,6 +252,17 @@ pub fn spawn_capture_worker(app: AppHandle, state: Arc<AppState>) {
         .expect("failed to spawn capture worker thread");
 }
 
+/// Validates, classifies, deduplicates, and masks a captured text payload.
+///
+/// Inputs:
+/// - `text`: raw UTF-8 text read from the clipboard.
+/// - `settings`: active user settings (size limit, credential skipping, duplicate policy).
+/// - `source_app`: best-effort foreground application metadata.
+/// - `now_ms`: capture timestamp in Unix epoch milliseconds.
+/// - `state`: shared [`AppState`] used for `suppressed_hash` and `skipped_count`.
+/// - `last_seen_hash`: mutable hash of the previous captured item to suppress consecutive duplicates.
+///
+/// Outputs: `Some(InsertCaptureInput)` ready for persistence, or `None` if skipped/suppressed.
 fn build_text_capture(
     text: String,
     settings: &crate::core::settings::models::AppSettings,
@@ -295,6 +330,18 @@ fn build_text_capture(
     })
 }
 
+/// Validates dimensions, deduplicates, and PNG-encodes a captured RGBA clipboard image.
+///
+/// Inputs:
+/// - `width` / `height`: image dimensions in pixels.
+/// - `rgba_bytes`: raw RGBA8 pixel buffer from `arboard`.
+/// - `settings`: active user settings (max PNG byte size and duplicate policy).
+/// - `source_app`: best-effort foreground application metadata.
+/// - `now_ms`: capture timestamp in Unix epoch milliseconds.
+/// - `state`: shared [`AppState`] used to increment `skipped_count` on limit/encode failures.
+/// - `last_seen_hash`: mutable hash of the previous captured item to suppress consecutive duplicates.
+///
+/// Outputs: `Some(InsertCaptureInput)` containing PNG bytes, or `None` if invalid/too large/duplicate.
 #[allow(clippy::too_many_arguments)]
 fn build_image_capture(
     width: usize,
@@ -368,6 +415,16 @@ fn build_image_capture(
     })
 }
 
+/// Builds a [`FormatKind::FileRef`] capture from copied OS file paths (`CF_HDROP`).
+///
+/// Inputs:
+/// - `paths`: list of file/folder paths read from the clipboard.
+/// - `settings`: active user settings (duplicate policy).
+/// - `source_app`: best-effort foreground application metadata.
+/// - `now_ms`: capture timestamp in Unix epoch milliseconds.
+/// - `last_seen_hash`: mutable hash of the previous captured item to suppress consecutive duplicates.
+///
+/// Outputs: `Some(InsertCaptureInput)` with newline-joined paths, or `None` if empty or duplicate.
 fn build_file_ref_capture(
     paths: Vec<String>,
     settings: &crate::core::settings::models::AppSettings,

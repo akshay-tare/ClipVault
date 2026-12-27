@@ -1,10 +1,17 @@
+/**
+ * @file Styled keyboard shortcut badge (`<kbd>`) used in hints and shortcut lists.
+ */
 import { cn } from '@/shared/lib/cn';
 
+/** Props for the `Keycap` component. */
 interface KeycapProps {
   children: string;
   className?: string;
 }
 
+/**
+ * Renders a monospace keycap chip representing a single key or shortcut chord.
+ */
 export function Keycap({ children, className }: KeycapProps) {
   return (
     <kbd

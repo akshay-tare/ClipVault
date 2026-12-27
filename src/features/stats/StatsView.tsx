@@ -1,3 +1,6 @@
+/**
+ * @file Offline clipboard usage analytics dashboard computed strictly from the local database.
+ */
 import { useCallback, useEffect, useState } from 'react';
 import {
   BarChart3,
@@ -14,10 +17,15 @@ import { formatKindLabel } from '@/entities/format';
 import { ipc } from '@/shared/ipc/client';
 import { formatBytes } from '@/shared/lib/formatBytes';
 
+/** Props for the `StatsView` component. */
 interface StatsViewProps {
   onToast: (kind: 'info' | 'success' | 'error', text: string) => void;
 }
 
+/**
+ * Displays summary stat cards, a 14-day capture activity bar chart, content-type breakdown,
+ * and top source applications, auto-refreshing on `history:changed` IPC events.
+ */
 export function StatsView({ onToast }: StatsViewProps) {
   const [stats, setStats] = useState<UsageStats | null>(null);
   const [loading, setLoading] = useState(true);
@@ -38,6 +46,7 @@ export function StatsView({ onToast }: StatsViewProps) {
     void load();
   }, [load]);
 
+  // Recompute stats automatically whenever clipboard history changes in the backend.
   useEffect(() => {
     const sub = ipc.subscribe('history:changed', () => {
       void load();
@@ -248,6 +257,7 @@ export function StatsView({ onToast }: StatsViewProps) {
   );
 }
 
+/** Summary KPI card displaying an icon, label, primary metric value, and helper caption. */
 function StatCard({
   icon: Icon,
   label,

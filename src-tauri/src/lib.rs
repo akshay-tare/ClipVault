@@ -1,3 +1,10 @@
+//! ClipVault Tauri library root and application bootstrap.
+//!
+//! Wires together the encrypted SQLCipher store, OS-specific platform adapters,
+//! system tray icon, global keyboard shortcuts, background clipboard capture
+//! worker, window lifecycle rules, and all IPC command handlers exposed to the
+//! React/WebView frontend.
+
 pub mod app;
 pub mod commands;
 pub mod contracts;
@@ -23,12 +30,22 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::{AppHandle, Emitter, Manager, WindowEvent};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
+/// Toggles visibility of the floating Quick Paste popup window.
+///
+/// Inputs:
+/// - `app`: Tauri application handle used to look up the `"quick-paste"` window.
+/// - `state`: shared [`AppState`] where the previously focused OS window is saved.
+///
+/// Side effects: hides `"quick-paste"` if visible; otherwise records the current
+/// foreground window handle so auto-paste can restore focus later, then shows
+/// and focuses Quick Paste.
 fn toggle_quick_paste(app: &AppHandle, state: &Arc<AppState>) {
     if let Some(qp) = app.get_webview_window("quick-paste") {
         let is_visible = qp.is_visible().unwrap_or(false);
         if is_visible {
             let _ = qp.hide();
         } else {
+            // Capture the active window BEFORE Quick Paste steals focus so paste can return to it.
             let target = state.platform.focus.capture_foreground_target();
             *state.saved_focus_target.lock() = target;
             let _ = qp.show();
@@ -37,6 +54,10 @@ fn toggle_quick_paste(app: &AppHandle, state: &Arc<AppState>) {
     }
 }
 
+/// Restores, shows, and focuses the main ClipVault history window.
+///
+/// Inputs: `app` handle used to look up the `"main"` WebView window.
+/// Side effects: unminimizes, reveals, and focuses the main window if it exists.
 fn show_main_window(app: &AppHandle) {
     if let Some(win) = app.get_webview_window("main") {
         let _ = win.unminimize();
@@ -45,6 +66,14 @@ fn show_main_window(app: &AppHandle) {
     }
 }
 
+/// Builds and registers the ClipVault system tray icon and context menu.
+///
+/// Inputs:
+/// - `app`: Tauri application handle.
+/// - `state`: shared [`AppState`] cloned into the tray menu event handler.
+///
+/// Side effects: attaches left-click-to-open behavior and menu actions for
+/// Quick Paste, pause/resume, private mode, vault lock, and cooperative quit.
 fn setup_tray(app: &AppHandle, state: Arc<AppState>) -> tauri::Result<()> {
     let open_history = MenuItem::with_id(app, "open_history", "Open ClipVault", true, None::<&str>)?;
     let open_qp = MenuItem::with_id(app, "open_qp", "Open Quick Paste (Ctrl+Shift+Space)", true, None::<&str>)?;
@@ -65,6 +94,7 @@ fn setup_tray(app: &AppHandle, state: Arc<AppState>) -> tauri::Result<()> {
         .show_menu_on_left_click(false)
         .tooltip("ClipVault — Local Clipboard Manager")
         .on_tray_icon_event(|tray, event| {
+            // Left-clicking the tray icon opens the main window (right-click opens the context menu).
             if let TrayIconEvent::Click {
                 button: MouseButton::Left,
                 button_state: MouseButtonState::Up,
@@ -78,6 +108,7 @@ fn setup_tray(app: &AppHandle, state: Arc<AppState>) -> tauri::Result<()> {
             "open_qp" => toggle_quick_paste(app, &state),
             "open_history" => show_main_window(app),
             "toggle_pause" => {
+                // Flip the atomic pause flag and notify WebViews with a revision-only event.
                 let next = !state.paused.load(Ordering::Relaxed);
                 state.paused.store(next, Ordering::Relaxed);
                 let _ = app.emit(
@@ -89,6 +120,7 @@ fn setup_tray(app: &AppHandle, state: Arc<AppState>) -> tauri::Result<()> {
                 );
             }
             "toggle_private" => {
+                // Private mode keeps monitoring alive without saving any new copies to disk.
                 let next = !state.private_mode.load(Ordering::Relaxed);
                 state.private_mode.store(next, Ordering::Relaxed);
                 let _ = app.emit(
@@ -110,6 +142,7 @@ fn setup_tray(app: &AppHandle, state: Arc<AppState>) -> tauri::Result<()> {
                 );
             }
             "quit" => {
+                // Signal background threads (such as the capture worker) to stop before exiting.
                 state.shutdown.store(true, Ordering::Relaxed);
                 app.exit(0);
             }
@@ -124,7 +157,16 @@ fn setup_tray(app: &AppHandle, state: Arc<AppState>) -> tauri::Result<()> {
     Ok(())
 }
 
+/// Unregisters existing global shortcuts and re-registers bindings from saved settings.
+///
+/// Inputs:
+/// - `app`: Tauri application handle providing the global shortcut plugin.
+/// - `state`: shared [`AppState`] whose `shortcut_statuses` are updated with results.
+///
+/// Side effects: replaces all registered OS-level hotkeys and records any parse
+/// or conflict errors so the settings UI can surface them to the user.
 pub fn register_shortcuts(app: &AppHandle, state: Arc<AppState>) {
+    // Clear previous bindings first so updating a shortcut never leaves stale hotkeys active.
     let _ = app.global_shortcut().unregister_all();
     let settings = state.store.get_settings().unwrap_or_default();
     let entries = [
@@ -141,6 +183,7 @@ pub fn register_shortcuts(app: &AppHandle, state: Arc<AppState>) {
                 let action_name = action.to_string();
                 let st = state.clone();
                 let res = app.global_shortcut().on_shortcut(shortcut, move |app, _sc, ev| {
+                    // Ignore key-release events so each hotkey press triggers the action once.
                     if ev.state() != ShortcutState::Pressed {
                         return;
                     }
@@ -187,6 +230,18 @@ pub fn register_shortcuts(app: &AppHandle, state: Arc<AppState>) {
     *state.shortcut_statuses.lock() = statuses;
 }
 
+/// Initializes and runs the ClipVault Tauri application.
+///
+/// Startup sequence:
+/// 1. Resolves the local data directory and loads or creates the OS-protected
+///    vault bootstrap manifest (failing closed on any key error).
+/// 2. Opens the SQLCipher-encrypted SQLite database with the unwrapped key.
+/// 3. Builds shared [`AppState`], installs Tauri plugins, sets up the tray icon,
+///    registers global shortcuts, and spawns the clipboard capture worker.
+/// 4. Runs the Tauri event loop until the user quits.
+///
+/// Panics (fail-closed) if key provisioning/unlocking or database opening fails,
+/// preventing ClipVault from ever running with an unencrypted database.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let clock = Arc::new(SystemClock);
@@ -221,6 +276,7 @@ pub fn run() {
         }
     };
 
+    // Fail-closed startup: open SQLCipher strictly with the unwrapped DPAPI key.
     let conn = open_encrypted_database(&paths.database_file, keys.db_key_bytes(), clock.as_ref())
         .expect("failed to open SQLCipher-encrypted ClipVault database");
     let store = Arc::new(Store::new(conn, paths));
@@ -241,6 +297,8 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            // Keep background monitoring alive when windows are closed: hide Quick Paste
+            // unconditionally, and hide Main instead of destroying it when close-to-tray is on.
             if let WindowEvent::CloseRequested { api, .. } = event {
                 let label = window.label();
                 if label == "quick-paste" {

@@ -1,5 +1,9 @@
+/**
+ * @file Accessible binary switch (`role="switch"`) used across settings and automation rules.
+ */
 import { cn } from '@/shared/lib/cn';
 
+/** Props for the `Toggle` switch component. */
 interface ToggleProps {
   checked: boolean;
   onChange: (next: boolean) => void;
@@ -7,6 +11,9 @@ interface ToggleProps {
   disabled?: boolean;
 }
 
+/**
+ * Renders a controlled toggle switch with keyboard focus styling and ARIA switch semantics.
+ */
 export function Toggle({ checked, onChange, label, disabled }: ToggleProps) {
   return (
     <button

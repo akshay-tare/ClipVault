@@ -1,9 +1,17 @@
+//! Database connection management and schema migrations for ClipVault.
+//!
+//! Opens plaintext or SQLCipher-encrypted SQLite databases, applies runtime
+//! durability and concurrency pragmas, and runs embedded SQL migrations in
+//! version order inside transactions.
+
 use crate::core::error::{CoreError, CoreResult};
 use crate::support::clock::Clock;
 use rusqlite::Connection;
 use std::path::Path;
 use std::time::Duration;
 
+/// Ordered list of embedded SQL migrations: `(version, name, sql)`.
+/// Migrations are compiled directly into the binary with `include_str!`.
 const MIGRATIONS: &[(i64, &str, &str)] = &[
     (
         1,
@@ -32,8 +40,16 @@ const MIGRATIONS: &[(i64, &str, &str)] = &[
     ),
 ];
 
+/// Latest schema version understood by this build of ClipVault.
+/// Stored in backups and checked against `schema_migrations` on startup.
 pub const CURRENT_SCHEMA_VERSION: u32 = 5;
 
+/// Opens a plaintext SQLite database at `path`, configures pragmas, and runs
+/// any pending schema migrations.
+///
+/// # Errors
+/// Returns `CoreError::Storage` if opening, configuring, or migrating fails, or
+/// if the database schema is newer than `CURRENT_SCHEMA_VERSION`.
 pub fn open_database(path: &Path, clock: &dyn Clock) -> CoreResult<Connection> {
     let conn = Connection::open(path)
         .map_err(|e| CoreError::Storage(format!("Failed to open database: {e}")))?;
@@ -44,6 +60,10 @@ pub fn open_database(path: &Path, clock: &dyn Clock) -> CoreResult<Connection> {
 
 /// Opens a SQLCipher-encrypted database using a derived 256-bit raw key.
 /// Fails closed if SQLCipher is not linked or if the key is wrong.
+///
+/// # Errors
+/// - `CoreError::Storage` if opening fails or SQLCipher is unavailable.
+/// - `CoreError::PermissionRequired` if applying or verifying `db_key` fails.
 pub fn open_encrypted_database(
     path: &Path,
     db_key: &[u8; 32],
@@ -52,6 +72,8 @@ pub fn open_encrypted_database(
     let conn = Connection::open(path)
         .map_err(|e| CoreError::Storage(format!("Failed to open encrypted database: {e}")))?;
 
+    // Check that the linked SQLite build actually includes SQLCipher; never
+    // silently fall back to opening an unencrypted database.
     let cipher_version: Option<String> = conn
         .query_row("PRAGMA cipher_version;", [], |row| row.get(0))
         .ok();
@@ -61,11 +83,15 @@ pub fn open_encrypted_database(
         ));
     }
 
+    // Pass the 32-byte key as raw hex (`x'...'`) so SQLCipher skips its own
+    // PBKDF2 derivation (ClipVault already derived the key via Argon2/KDF).
     let hex_key: String = db_key.iter().map(|b| format!("{b:02x}")).collect();
     conn.execute_batch(&format!("PRAGMA key = \"x'{hex_key}'\";"))
         .map_err(|_| CoreError::PermissionRequired("Failed to apply database key.".into()))?;
 
-    // Verify key works before running any schema mutation
+    // Keep temp tables/sorts in memory so decrypted scratch pages do not leak
+    // to disk, then force a read of `sqlite_master` to verify the key works
+    // before running any schema mutation.
     conn.execute_batch("PRAGMA temp_store = MEMORY;")
         .map_err(|_| CoreError::PermissionRequired("Database key verification failed.".into()))?;
     let _check: i64 = conn
@@ -81,12 +107,19 @@ pub fn open_encrypted_database(
     Ok(conn)
 }
 
+/// Returns the active SQLCipher version string, or `None` if this connection
+/// is running plain SQLite without SQLCipher.
 pub fn query_cipher_version(conn: &Connection) -> Option<String> {
     conn.query_row("PRAGMA cipher_version;", [], |row| row.get(0))
         .ok()
         .filter(|s: &String| !s.is_empty())
 }
 
+/// Opens an ephemeral in-memory SQLite database with pragmas and migrations
+/// applied (useful for tests or isolated sessions).
+///
+/// # Errors
+/// Returns `CoreError::Storage` if initialization or migration fails.
 pub fn open_in_memory(clock: &dyn Clock) -> CoreResult<Connection> {
     let conn = Connection::open_in_memory()
         .map_err(|e| CoreError::Storage(format!("Failed to open in-memory database: {e}")))?;
@@ -95,6 +128,11 @@ pub fn open_in_memory(clock: &dyn Clock) -> CoreResult<Connection> {
     Ok(conn)
 }
 
+/// Applies SQLite connection pragmas for safety and desktop performance:
+/// - `busy_timeout(5s)` waits briefly on lock contention instead of failing immediately.
+/// - `foreign_keys = ON` enforces cascading deletes and referential integrity.
+/// - `journal_mode = WAL` allows concurrent reads while writes append to the WAL.
+/// - `synchronous = NORMAL` balances crash safety with fast writes under WAL.
 fn configure_connection(conn: &Connection) -> CoreResult<()> {
     conn.busy_timeout(Duration::from_secs(5))
         .map_err(|e| CoreError::Storage(format!("Failed to set busy timeout: {e}")))?;
@@ -107,6 +145,10 @@ fn configure_connection(conn: &Connection) -> CoreResult<()> {
     Ok(())
 }
 
+/// Ensures the `schema_migrations` ledger exists and applies every embedded
+/// migration whose version is greater than the highest recorded version.
+/// Each migration runs inside its own transaction so a failure leaves the
+/// previous schema version intact.
 fn run_migrations(conn: &Connection, clock: &dyn Clock) -> CoreResult<()> {
     conn.execute_batch(
         "CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -125,6 +167,7 @@ fn run_migrations(conn: &Connection, clock: &dyn Clock) -> CoreResult<()> {
         )
         .map_err(|e| CoreError::Storage(format!("Failed to query schema version: {e}")))?;
 
+    // Refuse to open a database created by a newer app version to avoid data loss.
     if applied_max > CURRENT_SCHEMA_VERSION as i64 {
         return Err(CoreError::Storage(
             "Database schema is newer than this version of ClipVault.".to_string(),
@@ -135,6 +178,7 @@ fn run_migrations(conn: &Connection, clock: &dyn Clock) -> CoreResult<()> {
         if *version <= applied_max {
             continue;
         }
+        // Transaction boundary: apply the SQL batch and record its ledger row atomically.
         let tx = conn
             .unchecked_transaction()
             .map_err(|e| CoreError::Storage(format!("Failed to begin migration transaction: {e}")))?;

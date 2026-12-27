@@ -1,5 +1,11 @@
+/**
+ * @file Display-label helpers for clipboard item format categories.
+ */
 import type { FormatKind } from '@/entities/types';
 
+/**
+ * Returns a short, human-readable UI label for a `FormatKind` value.
+ */
 export function formatKindLabel(kind: FormatKind): string {
   switch (kind) {
     case 'code':

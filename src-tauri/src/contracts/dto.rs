@@ -1,5 +1,12 @@
+//! Data Transfer Objects (DTOs) exchanged between ClipVault's Rust backend and WebView UI.
+//!
+//! Every type here derives `serde::Serialize` and `serde::Deserialize` using
+//! `camelCase` field names (and `snake_case` enum variants) to match the
+//! TypeScript frontend contract.
+
 use serde::{Deserialize, Serialize};
 
+/// Semantic category assigned to a captured clipboard item.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum FormatKind {
@@ -13,6 +20,7 @@ pub enum FormatKind {
 }
 
 impl FormatKind {
+    /// Returns the canonical lowercase string stored in SQLite for this format kind.
     pub fn as_str(&self) -> &'static str {
         match self {
             Self::Text => "text",
@@ -25,6 +33,7 @@ impl FormatKind {
         }
     }
 
+    /// Parses a stored database string back into a [`FormatKind`], defaulting unknown values to `Unsupported`.
     pub fn parse(value: &str) -> Self {
         match value {
             "text" => Self::Text,
@@ -38,6 +47,7 @@ impl FormatKind {
     }
 }
 
+/// Ordering options for history and search result pages.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum SortBy {
@@ -48,6 +58,7 @@ pub enum SortBy {
     MostUsed,
 }
 
+/// Query matching strategy for clipboard history search.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum SearchMode {
@@ -56,6 +67,7 @@ pub enum SearchMode {
     Regex,
 }
 
+/// High-level state of the background clipboard monitor shown in the UI.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum MonitoringStateKind {
@@ -68,6 +80,7 @@ pub enum MonitoringStateKind {
     Stopping,
 }
 
+/// Support level for an individual OS integration capability.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum CapabilityStatus {
@@ -77,6 +90,7 @@ pub enum CapabilityStatus {
     PermissionRequired,
 }
 
+/// Lightweight clipboard item metadata used in virtualized history and Quick Paste lists.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ClipboardItemSummaryDto {
@@ -98,6 +112,7 @@ pub struct ClipboardItemSummaryDto {
     pub deleted_at: Option<i64>,
 }
 
+/// Full clipboard item payload returned when inspecting or previewing a selected item.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ClipboardItemDetailDto {
@@ -110,6 +125,7 @@ pub struct ClipboardItemDetailDto {
     pub file_paths: Vec<String>,
 }
 
+/// Optional filter and pagination parameters for listing or searching clipboard history.
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct HistoryFilterDto {
@@ -125,6 +141,7 @@ pub struct HistoryFilterDto {
     pub limit: Option<usize>,
 }
 
+/// A single cursor-paginated slice of clipboard history items.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct HistoryPageDto {
@@ -134,6 +151,7 @@ pub struct HistoryPageDto {
     pub revision: u64,
 }
 
+/// Input payload for literal or regular-expression search across clipboard history.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SearchRequestDto {
@@ -144,6 +162,7 @@ pub struct SearchRequestDto {
     pub request_id: Option<String>,
 }
 
+/// Search response wrapping matched items alongside timing and truncation metadata.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SearchResultDto {
@@ -153,6 +172,7 @@ pub struct SearchResultDto {
     pub truncated_scan: bool,
 }
 
+/// Result of pre-validating a user-supplied regex pattern before searching.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RegexValidationDto {
@@ -160,6 +180,7 @@ pub struct RegexValidationDto {
     pub error: Option<String>,
 }
 
+/// Controls whether pasting preserves rich formatting or strips down to plain text.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum PasteMode {
@@ -167,6 +188,7 @@ pub enum PasteMode {
     PlainText,
 }
 
+/// Outcome classification returned after attempting to paste an item into a target app.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum PasteOutcomeKind {
@@ -176,6 +198,7 @@ pub enum PasteOutcomeKind {
     Failed,
 }
 
+/// Result payload describing what happened when the user invoked paste.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PasteResultDto {
@@ -184,6 +207,7 @@ pub struct PasteResultDto {
     pub revision: u64,
 }
 
+/// Snapshot of clipboard monitoring flags, skip counter, and current store revision.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MonitoringStatusDto {
@@ -196,6 +220,7 @@ pub struct MonitoringStatusDto {
     pub revision: u64,
 }
 
+/// Per-application privacy exclusion rule that prevents capturing from sensitive apps.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PrivacyExclusionDto {
@@ -206,6 +231,7 @@ pub struct PrivacyExclusionDto {
     pub enabled: bool,
 }
 
+/// User-configurable application preferences persisted in SQLite.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AppSettingsDto {
@@ -236,6 +262,7 @@ pub struct AppSettingsDto {
     pub revision: u64,
 }
 
+/// Registration result for a single global keyboard shortcut binding.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ShortcutStatusDto {
@@ -245,6 +272,7 @@ pub struct ShortcutStatusDto {
     pub error: Option<String>,
 }
 
+/// Disk and item-count usage breakdown for the ClipVault data directory.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct StorageUsageDto {
@@ -258,6 +286,7 @@ pub struct StorageUsageDto {
     pub quota_bytes: u64,
 }
 
+/// Status and explanatory note for a single platform capability.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CapabilityInfoDto {
@@ -265,6 +294,7 @@ pub struct CapabilityInfoDto {
     pub note: String,
 }
 
+/// Aggregate report of OS integration capabilities exposed to the settings UI.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PlatformCapabilitiesDto {
@@ -277,6 +307,7 @@ pub struct PlatformCapabilitiesDto {
     pub auto_paste: CapabilityInfoDto,
 }
 
+/// Metadata preview returned when inspecting a backup archive before restoring it.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BackupSummaryDto {
@@ -289,6 +320,7 @@ pub struct BackupSummaryDto {
     pub encrypted: bool,
 }
 
+/// Counts reported after restoring items from a backup archive.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BackupRestoreResultDto {
@@ -297,6 +329,7 @@ pub struct BackupRestoreResultDto {
     pub revision: u64,
 }
 
+/// User-created folder/collection used to organize clipboard items.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CollectionDto {
@@ -307,6 +340,7 @@ pub struct CollectionDto {
     pub created_at: i64,
 }
 
+/// Reusable text template snippet with optional placeholder variables and tags.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SnippetDto {
@@ -320,6 +354,7 @@ pub struct SnippetDto {
     pub updated_at: i64,
 }
 
+/// Lifecycle state machine values for the encrypted local vault.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum VaultStateKind {
@@ -332,6 +367,7 @@ pub enum VaultStateKind {
     ErrorLocked,
 }
 
+/// Current vault lock status, protection mode, transition generation, and error info.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct VaultStatusDto {
@@ -342,6 +378,7 @@ pub struct VaultStatusDto {
     pub error: Option<String>,
 }
 
+/// Item count grouped by [`FormatKind`] for usage analytics.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TypeStatDto {
@@ -349,6 +386,7 @@ pub struct TypeStatDto {
     pub count: i64,
 }
 
+/// Item count grouped by source application display name for usage analytics.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SourceAppStatDto {
@@ -356,6 +394,7 @@ pub struct SourceAppStatDto {
     pub count: i64,
 }
 
+/// Capture count for a single calendar day in the activity timeline chart.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DailyActivityDto {
@@ -364,6 +403,7 @@ pub struct DailyActivityDto {
     pub count: i64,
 }
 
+/// Aggregate clipboard usage statistics displayed on the analytics view.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UsageStatsDto {
@@ -382,6 +422,7 @@ pub struct UsageStatsDto {
     pub daily_activity: Vec<DailyActivityDto>,
 }
 
+/// Persisted automation rule that matches newly captured items and applies actions.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AutomationRuleDto {
@@ -402,6 +443,7 @@ pub struct AutomationRuleDto {
     pub updated_at: i64,
 }
 
+/// Input payload for creating or updating an [`AutomationRuleDto`].
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AutomationRuleInputDto {

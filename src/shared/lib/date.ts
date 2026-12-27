@@ -1,3 +1,11 @@
+/**
+ * @file Date and time formatting helpers for clipboard timestamps and list grouping.
+ */
+
+/**
+ * Formats a Unix millisecond timestamp as a compact relative string (e.g. `12s ago`, `5m ago`, `3h ago`),
+ * falling back to a short localized date once older than 24 hours.
+ */
 export function formatRelativeTime(timestampMs: number): string {
   const now = Date.now();
   const diffSec = Math.max(0, Math.floor((now - timestampMs) / 1000));
@@ -12,6 +20,9 @@ export function formatRelativeTime(timestampMs: number): string {
   });
 }
 
+/**
+ * Formats a Unix millisecond timestamp as a localized clock time (e.g. `2:45 PM`).
+ */
 export function formatTimeOfDay(timestampMs: number): string {
   return new Date(timestampMs).toLocaleTimeString(undefined, {
     hour: 'numeric',
@@ -19,9 +30,13 @@ export function formatTimeOfDay(timestampMs: number): string {
   });
 }
 
+/**
+ * Returns the section header label used to group history rows by day (`Today`, `Yesterday`, or date).
+ */
 export function getDateGroupLabel(timestampMs: number): string {
   const now = new Date();
   const item = new Date(timestampMs);
+  // Compare against local midnight so boundaries match the user's calendar day.
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   const startOfYesterday = startOfToday - 86_400_000;
   if (timestampMs >= startOfToday) return 'Today';

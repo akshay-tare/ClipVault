@@ -1,3 +1,10 @@
+//! Primary persistence repository (`Store`) for ClipVault.
+//!
+//! Wraps a single `Mutex<Connection>` to SQLite/SQLCipher so all writes, FTS5
+//! indexing, attachment I/O, retention cleanup, CSV exports, and encrypted `age`
+//! backups are safely serialized. Every mutation bumps a monotonic `revision`
+//! counter used by Tauri events to keep frontend windows in sync.
+
 use crate::contracts::dto::{
     BackupRestoreResultDto, BackupSummaryDto, ClipboardItemDetailDto, ClipboardItemSummaryDto,
     CollectionDto, FormatKind, HistoryFilterDto, HistoryPageDto, PrivacyExclusionDto, SearchMode,
@@ -28,8 +35,11 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Instant;
 
+/// Key in the `preferences` table storing serialized `AppSettings` JSON.
 const SETTINGS_KEY: &str = "app_settings";
 
+/// Thread-safe repository owning ClipVault's single SQLite writer connection,
+/// resolved filesystem paths, change revision counter, and optional vault keys.
 pub struct Store {
     conn: Mutex<Connection>,
     paths: AppPaths,
@@ -37,6 +47,7 @@ pub struct Store {
     encryption_ctx: Mutex<Option<(String, Arc<VaultKeys>)>>,
 }
 
+/// Input payload describing a single clipboard capture to insert or deduplicate.
 #[derive(Debug, Clone)]
 pub struct InsertCaptureInput {
     pub format_kind: FormatKind,
@@ -56,6 +67,7 @@ pub struct InsertCaptureInput {
     pub now_ms: i64,
 }
 
+/// Serializable representation of one active clipboard item inside an `age` backup archive.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct BackupRecord {
@@ -84,6 +96,9 @@ struct BackupRecord {
     image_height: Option<i64>,
 }
 
+/// Top-level JSON envelope encrypted inside a `.cvbak.age` backup archive.
+/// Format version `1` carries schema version, creation timestamp, optional
+/// settings, and all active (non-trashed) `BackupRecord` entries.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct BackupPackage {
@@ -96,6 +111,8 @@ struct BackupPackage {
 }
 
 impl Store {
+    /// Creates a new `Store` wrapping an open SQLite connection and `AppPaths`.
+    /// Starts the revision counter at `1` with no active attachment encryption keys.
     pub fn new(conn: Connection, paths: AppPaths) -> Self {
         Self {
             conn: Mutex::new(conn),
@@ -105,14 +122,18 @@ impl Store {
         }
     }
 
+    /// Installs the unlocked vault ID and keys used to encrypt/decrypt `CVE1` attachments.
     pub fn set_encryption_context(&self, vault_id: String, keys: Arc<VaultKeys>) {
         *self.encryption_ctx.lock() = Some((vault_id, keys));
     }
 
+    /// Clears in-memory vault encryption keys when the vault is locked.
     pub fn clear_encryption_context(&self) {
         *self.encryption_ctx.lock() = None;
     }
 
+    /// Writes an attachment file atomically (`*.bin.tmp` then rename).
+    /// When the vault encryption context is active, encrypts bytes into a `CVE1` envelope.
     fn write_attachment_bytes(&self, rel_path: &str, object_id: &str, bytes: &[u8]) -> CoreResult<()> {
         let full_path = self.paths.attachments_dir.join(rel_path);
         let payload = if let Some((ref vault_id, ref keys)) = *self.encryption_ctx.lock() {
@@ -120,6 +141,7 @@ impl Store {
         } else {
             bytes.to_vec()
         };
+        // Stage to a temporary sibling file and rename so partial writes never corrupt storage.
         let tmp_path = full_path.with_extension("bin.tmp");
         fs::write(&tmp_path, payload)
             .map_err(|e| CoreError::Storage(format!("Failed to stage attachment: {e}")))?;
@@ -128,10 +150,16 @@ impl Store {
         Ok(())
     }
 
+    /// Reads an attachment file from disk, transparently decrypting `CVE1` envelopes.
+    /// Legacy plaintext attachments (without the `CVE1` magic header) are returned as-is.
+    ///
+    /// # Errors
+    /// Returns `CoreError::PermissionRequired` if a `CVE1` attachment is read while locked.
     fn read_attachment_bytes(&self, rel_path: &str) -> CoreResult<Vec<u8>> {
         let full_path = self.paths.attachments_dir.join(rel_path);
         let raw = fs::read(&full_path)
             .map_err(|e| CoreError::Storage(format!("Failed to read attachment: {e}")))?;
+        // Detect encrypted ClipVault Envelope v1 (`CVE1` magic prefix).
         if raw.starts_with(b"CVE1") {
             let object_id = Path::new(rel_path)
                 .file_stem()
@@ -149,14 +177,18 @@ impl Store {
         }
     }
 
+    /// Returns the current monotonic store revision number.
     pub fn current_revision(&self) -> u64 {
         self.revision.load(Ordering::Relaxed)
     }
 
+    /// Atomically increments and returns the new store revision number.
     fn bump_revision(&self) -> u64 {
         self.revision.fetch_add(1, Ordering::AcqRel) + 1
     }
 
+    /// Loads persisted `AppSettings` from the `preferences` table, falling back
+    /// to defaults if missing or unparseable.
     pub fn get_settings(&self) -> CoreResult<AppSettings> {
         let conn = self.conn.lock();
         let json: Option<String> = conn
@@ -176,6 +208,10 @@ impl Store {
         Ok(settings)
     }
 
+    /// Validates and persists `next` into the `preferences` table, bumping the revision.
+    ///
+    /// # Errors
+    /// Returns validation errors or `CoreError::Storage` on serialization/DB failure.
     pub fn update_settings(&self, mut next: AppSettings, now_ms: i64) -> CoreResult<AppSettings> {
         validate_settings(&next)?;
         let json = serde_json::to_string(&next)
@@ -194,6 +230,7 @@ impl Store {
         Ok(next)
     }
 
+    /// Lists all privacy exclusion entries sorted alphabetically by display name.
     pub fn list_exclusions(&self) -> CoreResult<Vec<PrivacyExclusionDto>> {
         let conn = self.conn.lock();
         let mut stmt = conn
@@ -221,6 +258,10 @@ impl Store {
         Ok(out)
     }
 
+    /// Inserts or re-enables a privacy exclusion for `(platform, app_key)` and bumps the revision.
+    ///
+    /// # Errors
+    /// Returns `CoreError::InvalidInput` if `app_key` or `display_name` is empty.
     pub fn add_exclusion(
         &self,
         platform: &str,
@@ -265,6 +306,7 @@ impl Store {
         ))
     }
 
+    /// Deletes a privacy exclusion row by its numeric ID and bumps the revision.
     pub fn remove_exclusion(&self, id: i64) -> CoreResult<u64> {
         let conn = self.conn.lock();
         conn.execute("DELETE FROM privacy_exclusions WHERE id = ?1", [id])
@@ -273,8 +315,18 @@ impl Store {
         Ok(self.bump_revision())
     }
 
+    /// Inserts a captured clipboard item inside a single SQLite transaction.
+    ///
+    /// When `input.keep_duplicates` is `false`, updates the existing matching row's
+    /// timestamp and `copy_count` instead of creating a duplicate. Otherwise writes
+    /// the item metadata, text payload or encrypted `CVE1` attachment, and FTS5 entry
+    /// atomically. Sensitive items omit body text from the FTS5 index.
+    ///
+    /// Returns `(public_id, new_revision)`.
     pub fn insert_capture(&self, input: InsertCaptureInput) -> CoreResult<(String, u64)> {
         let mut conn = self.conn.lock();
+        // Transaction boundary: keep source app upsert, item row, payload/attachment metadata,
+        // and FTS5 index row strictly atomic.
         let tx = conn.transaction().map_err(map_db_err)?;
 
         let source_app_id = match &input.source_app {
@@ -413,6 +465,9 @@ impl Store {
         Ok((public_id, rev))
     }
 
+    /// Returns a paginated page of clipboard items matching `filter`.
+    /// When `trashed` is `true`, lists soft-deleted Trash items; otherwise lists active items.
+    /// Uses `LIMIT + 1` over-fetching to determine whether a `next_cursor` exists.
     pub fn list_history(&self, filter: &HistoryFilterDto, trashed: bool) -> CoreResult<HistoryPageDto> {
         let limit = filter.limit.unwrap_or(100).clamp(1, 500);
         let offset = filter
@@ -480,6 +535,8 @@ impl Store {
         })
     }
 
+    /// Searches active clipboard history using literal (FTS5 with LIKE/GLOB fallback)
+    /// or bounded safe regex matching. Empty queries delegate directly to `list_history`.
     pub fn search_items(&self, req: &SearchRequestDto) -> CoreResult<SearchResultDto> {
         let start = Instant::now();
         let query = req.query.trim();
@@ -499,6 +556,8 @@ impl Store {
         }
     }
 
+    /// Executes a literal search: tries case-insensitive FTS5 first via `search_index_map`,
+    /// then falls back to `LIKE` (or `GLOB` when `case_sensitive` is true) for substring hits.
     fn search_literal(&self, req: &SearchRequestDto, start: Instant) -> CoreResult<SearchResultDto> {
         let limit = req.filters.limit.unwrap_or(100).clamp(1, 500);
         let offset = req
@@ -650,6 +709,8 @@ impl Store {
         })
     }
 
+    /// Executes a regex search over up to `MAX_REGEX_SCAN_ITEMS` recent items matching filters.
+    /// Sensitive items are matched against title and source app only so body text is never exposed.
     fn search_regex(&self, req: &SearchRequestDto, start: Instant) -> CoreResult<SearchResultDto> {
         let re = compile_safe_regex(&req.query, req.case_sensitive)?;
         let limit = req.filters.limit.unwrap_or(100).clamp(1, 500);
@@ -743,6 +804,11 @@ impl Store {
         })
     }
 
+    /// Fetches full details for a single clipboard item, including text payload,
+    /// decoded image data URL (decrypting `CVE1` attachments if needed), and file paths.
+    ///
+    /// # Errors
+    /// Returns `CoreError::ItemNotFound` if `public_id` does not exist.
     pub fn get_item_detail(&self, public_id: &str) -> CoreResult<ClipboardItemDetailDto> {
         let conn = self.conn.lock();
         let row = conn
@@ -821,6 +887,8 @@ impl Store {
         })
     }
 
+    /// Sets or clears the `is_pinned` flag on an active item and bumps the revision.
+    /// Returns `CoreError::ItemNotFound` if the item is missing or trashed.
     pub fn set_pinned(&self, public_id: &str, desired: bool) -> CoreResult<u64> {
         let conn = self.conn.lock();
         let affected = conn
@@ -836,6 +904,8 @@ impl Store {
         Ok(self.bump_revision())
     }
 
+    /// Sets or clears the `is_favorite` flag on an active item and bumps the revision.
+    /// Returns `CoreError::ItemNotFound` if the item is missing or trashed.
     pub fn set_favorite(&self, public_id: &str, desired: bool) -> CoreResult<u64> {
         let conn = self.conn.lock();
         let affected = conn
@@ -851,6 +921,7 @@ impl Store {
         Ok(self.bump_revision())
     }
 
+    /// Updates `last_used_at` and increments `use_count` when an item is copied or pasted.
     pub fn record_item_used(&self, public_id: &str, now_ms: i64) -> CoreResult<u64> {
         let conn = self.conn.lock();
         conn.execute(
@@ -862,11 +933,14 @@ impl Store {
         Ok(self.bump_revision())
     }
 
+    /// Soft-deletes active items by setting `deleted_at` and removing their FTS5 index map rows
+    /// inside a single transaction. Returns `(affected_count, revision)`.
     pub fn move_to_trash(&self, public_ids: &[String], now_ms: i64) -> CoreResult<(usize, u64)> {
         if public_ids.is_empty() {
             return Ok((0, self.current_revision()));
         }
         let mut conn = self.conn.lock();
+        // Transaction boundary: mark items trashed and unlink them from search together.
         let tx = conn.transaction().map_err(map_db_err)?;
         let mut affected = 0usize;
         for pid in public_ids {
@@ -898,11 +972,14 @@ impl Store {
         Ok((affected, rev))
     }
 
+    /// Restores trashed items (`deleted_at = NULL`) and re-indexes them in FTS5 atomically.
+    /// Sensitive items are re-indexed with an empty body. Returns `(restored_count, revision)`.
     pub fn restore_from_trash(&self, public_ids: &[String]) -> CoreResult<(usize, u64)> {
         if public_ids.is_empty() {
             return Ok((0, self.current_revision()));
         }
         let mut conn = self.conn.lock();
+        // Transaction boundary: restore visibility and rebuild FTS5 mappings together.
         let tx = conn.transaction().map_err(map_db_err)?;
         let mut restored = 0usize;
         for pid in public_ids {
@@ -943,11 +1020,15 @@ impl Store {
         Ok((restored, rev))
     }
 
+    /// Permanently deletes items and any attachment rows no longer referenced by other payloads.
+    /// Unreferenced attachment files on disk are deleted only after the transaction commits.
+    /// Returns `(removed_count, revision)`.
     pub fn delete_permanently(&self, public_ids: &[String]) -> CoreResult<(usize, u64)> {
         if public_ids.is_empty() {
             return Ok((0, self.current_revision()));
         }
         let mut conn = self.conn.lock();
+        // Transaction boundary: delete DB rows and collect orphaned file paths before unlinking on disk.
         let tx = conn.transaction().map_err(map_db_err)?;
         let mut removed = 0usize;
         let mut candidate_paths = Vec::new();
@@ -1013,6 +1094,7 @@ impl Store {
         Ok((removed, rev))
     }
 
+    /// Permanently removes every item currently in Trash. Returns `(removed_count, revision)`.
     pub fn empty_trash(&self) -> CoreResult<(usize, u64)> {
         let ids: Vec<String> = {
             let conn = self.conn.lock();
@@ -1027,6 +1109,8 @@ impl Store {
         self.delete_permanently(&ids)
     }
 
+    /// Soft-deletes all active unpinned items by moving them to Trash.
+    /// Returns `(affected_count, revision)`.
     pub fn clear_unpinned_history(&self, now_ms: i64) -> CoreResult<(usize, u64)> {
         let ids: Vec<String> = {
             let conn = self.conn.lock();
@@ -1041,6 +1125,12 @@ impl Store {
         self.move_to_trash(&ids, now_ms)
     }
 
+    /// Enforces retention policy in three passes:
+    /// 1. Moves unpinned items older than `retention_days` to Trash.
+    /// 2. Moves excess unpinned items beyond `max_items` to Trash (newest kept).
+    /// 3. Permanently purges Trash items older than `trash_expiry_days`.
+    ///
+    /// Returns total number of affected items.
     pub fn run_retention_cleanup(&self, settings: &AppSettings, now_ms: i64) -> CoreResult<usize> {
         let age_cutoff = now_ms - (settings.retention_days as i64 * 86_400_000);
         let trash_cutoff = now_ms - (settings.trash_expiry_days as i64 * 86_400_000);
@@ -1102,6 +1192,7 @@ impl Store {
         Ok(affected)
     }
 
+    /// Computes database and attachment byte usage plus active/pinned/favorite/trashed counts.
     pub fn storage_usage(&self, settings: &AppSettings) -> CoreResult<StorageUsageDto> {
         let conn = self.conn.lock();
         let active_items: i64 = conn
@@ -1158,6 +1249,8 @@ impl Store {
         })
     }
 
+    /// Aggregates dashboard statistics for active items: totals, time windows (today/7d/30d),
+    /// breakdown by format type, top 8 source apps, and 14-day daily capture counts.
     pub fn usage_stats(&self, now_ms: i64) -> CoreResult<crate::contracts::dto::UsageStatsDto> {
         use crate::contracts::dto::{DailyActivityDto, SourceAppStatDto, TypeStatDto, UsageStatsDto};
 
@@ -1329,6 +1422,7 @@ impl Store {
         })
     }
 
+    /// Lists all automation rules ordered by ascending priority, then insertion order.
     pub fn list_rules(&self) -> CoreResult<Vec<crate::contracts::dto::AutomationRuleDto>> {
         use crate::contracts::dto::AutomationRuleDto;
 
@@ -1370,6 +1464,8 @@ impl Store {
         Ok(rows)
     }
 
+    /// Inserts a new automation rule or updates an existing one by `input.id`.
+    /// Validates non-empty name, safe regex syntax, and known transform action names.
     pub fn upsert_rule(
         &self,
         input: &crate::contracts::dto::AutomationRuleInputDto,
@@ -1497,6 +1593,8 @@ impl Store {
         ))
     }
 
+    /// Enables or disables an automation rule and bumps the revision.
+    /// Returns `CoreError::ItemNotFound` if the rule does not exist.
     pub fn toggle_rule(&self, public_id: &str, enabled: bool, now_ms: i64) -> CoreResult<u64> {
         let conn = self.conn.lock();
         let affected = conn
@@ -1512,6 +1610,8 @@ impl Store {
         Ok(self.bump_revision())
     }
 
+    /// Deletes an automation rule by its public ID and bumps the revision.
+    /// Returns `CoreError::ItemNotFound` if the rule does not exist.
     pub fn delete_rule(&self, public_id: &str) -> CoreResult<u64> {
         let conn = self.conn.lock();
         let affected = conn
@@ -1527,6 +1627,13 @@ impl Store {
         Ok(self.bump_revision())
     }
 
+    /// Exports all active clipboard items (with base64-encoded image attachments) and current
+    /// settings to a passphrase-encrypted `age` archive (`.cvbak.age`).
+    ///
+    /// Writes to a temporary `.age.tmp` file before atomically renaming to `destination`.
+    ///
+    /// # Errors
+    /// Returns `CoreError::InvalidInput` if `passphrase` is shorter than 8 characters, or storage/IO errors.
     pub fn export_backup(
         &self,
         destination: &Path,
@@ -1685,6 +1792,7 @@ impl Store {
             })
             .map_err(map_db_err)?;
 
+        // Stream UTF-8 with a leading BOM (`\u{FEFF}`) so Excel detects UTF-8 automatically.
         let mut csv = String::from("\u{FEFF}Title,Type,Source App,Last Copied (Epoch ms),Size (Bytes),Characters,Copy Count,Use Count,Pinned,Favorite,Content\r\n");
         let mut count = 0usize;
         for row in rows {
@@ -1719,6 +1827,7 @@ impl Store {
         Ok(count)
     }
 
+    /// Decrypts and summarizes an encrypted `age` backup archive without importing any records.
     pub fn inspect_backup(
         &self,
         source: &Path,
@@ -1737,6 +1846,8 @@ impl Store {
         })
     }
 
+    /// Restores items and settings from an encrypted `age` backup archive.
+    /// Skips records whose `public_id` already exists in the database or duplicates within the archive.
     pub fn restore_backup(
         &self,
         source: &Path,
@@ -1833,11 +1944,15 @@ impl Store {
         })
     }
 
+    /// Deletes all user data from the database and attachments directory, then resets
+    /// `preferences` back to default `AppSettings`.
     pub fn full_reset(&self, now_ms: i64) -> CoreResult<u64> {
         let mut conn = self.conn.lock();
+        // Transaction boundary: wipe all tables and reset FTS5 in one atomic unit.
         let tx = conn.transaction().map_err(map_db_err)?;
         tx.execute_batch(
             "DELETE FROM search_index_map;
+             -- Contentless FTS5 requires the special 'delete-all' command to purge all indexed tokens.
              INSERT INTO search_fts(search_fts) VALUES('delete-all');
              DELETE FROM item_payloads;
              DELETE FROM clipboard_items;
@@ -1863,6 +1978,7 @@ impl Store {
     // -----------------------------------------------------------------------
     // P1: Collections
     // -----------------------------------------------------------------------
+    /// Lists all collections along with the count of items assigned to each.
     pub fn list_collections(&self) -> CoreResult<Vec<CollectionDto>> {
         let conn = self.conn.lock();
         let mut stmt = conn
@@ -1892,6 +2008,7 @@ impl Store {
         Ok(out)
     }
 
+    /// Creates a new named collection (1..=80 chars) and bumps the revision.
     pub fn create_collection(
         &self,
         name: &str,
@@ -1926,6 +2043,7 @@ impl Store {
         ))
     }
 
+    /// Deletes a collection by its public ID and bumps the revision.
     pub fn delete_collection(&self, public_id: &str) -> CoreResult<u64> {
         let conn = self.conn.lock();
         conn.execute("DELETE FROM collections WHERE public_id = ?1", [public_id])
@@ -1934,6 +2052,7 @@ impl Store {
         Ok(self.bump_revision())
     }
 
+    /// Returns the public IDs of collections assigned to a clipboard item.
     pub fn get_item_collections(&self, item_public_id: &str) -> CoreResult<Vec<String>> {
         let conn = self.conn.lock();
         let mut stmt = conn
@@ -1952,6 +2071,7 @@ impl Store {
         Ok(rows.filter_map(Result::ok).collect())
     }
 
+    /// Assigns (`assigned = true`) or removes (`assigned = false`) an item in a collection.
     pub fn set_item_collection(
         &self,
         item_public_id: &str,
@@ -1990,6 +2110,7 @@ impl Store {
         Ok(self.bump_revision())
     }
 
+    /// Returns all tag names attached to a clipboard item, sorted alphabetically.
     pub fn get_item_tags(&self, item_public_id: &str) -> CoreResult<Vec<String>> {
         let conn = self.conn.lock();
         let mut stmt = conn
@@ -2008,6 +2129,7 @@ impl Store {
         Ok(rows.filter_map(Result::ok).collect())
     }
 
+    /// Normalizes a tag to lowercase, ensures it exists in `tags`, and attaches it to an item.
     pub fn add_item_tag(&self, item_public_id: &str, tag_name: &str) -> CoreResult<u64> {
         let clean = tag_name.trim().to_lowercase();
         if clean.is_empty() || clean.len() > 40 {
@@ -2037,6 +2159,7 @@ impl Store {
         Ok(self.bump_revision())
     }
 
+    /// Detaches a normalized lowercase tag from a clipboard item and bumps the revision.
     pub fn remove_item_tag(&self, item_public_id: &str, tag_name: &str) -> CoreResult<u64> {
         let clean = tag_name.trim().to_lowercase();
         let conn = self.conn.lock();
@@ -2060,6 +2183,7 @@ impl Store {
     // -----------------------------------------------------------------------
     // P1: Editable Snippets
     // -----------------------------------------------------------------------
+    /// Lists all reusable snippets ordered by pinned state and most recent update.
     pub fn list_snippets(&self) -> CoreResult<Vec<SnippetDto>> {
         let conn = self.conn.lock();
         let mut stmt = conn
@@ -2094,6 +2218,7 @@ impl Store {
         Ok(out)
     }
 
+    /// Creates a new snippet or updates an existing one by `id`, extracting `{{var}}` placeholders.
     pub fn upsert_snippet(
         &self,
         id: Option<&str>,
@@ -2180,6 +2305,7 @@ impl Store {
         ))
     }
 
+    /// Deletes a snippet by its public ID and bumps the revision.
     pub fn delete_snippet(&self, public_id: &str) -> CoreResult<u64> {
         let conn = self.conn.lock();
         conn.execute("DELETE FROM snippets WHERE public_id = ?1", [public_id])
@@ -2189,6 +2315,8 @@ impl Store {
     }
 }
 
+/// Reads, decrypts (via `age` scrypt passphrase identity), and validates a `.cvbak.age`
+/// backup archive. Enforces a 256 MB safety cap on both compressed and decompressed sizes.
 fn read_backup_package(path: &Path, passphrase: &str) -> CoreResult<BackupPackage> {
     use std::io::Read;
     let meta = fs::metadata(path)
@@ -2230,6 +2358,7 @@ fn read_backup_package(path: &Path, passphrase: &str) -> CoreResult<BackupPackag
     Ok(pkg)
 }
 
+/// Inserts or updates a `source_apps` row and returns its numeric primary key.
 fn upsert_source_app(tx: &Connection, src: &SourceAppInfo) -> CoreResult<i64> {
     tx.execute(
         "INSERT INTO source_apps (platform, app_key, display_name)
@@ -2246,6 +2375,7 @@ fn upsert_source_app(tx: &Connection, src: &SourceAppInfo) -> CoreResult<i64> {
     .map_err(map_db_err)
 }
 
+/// Inserts a new row into the contentless `search_fts` table and links it in `search_index_map`.
 fn index_fts_item(
     tx: &Connection,
     item_id: i64,
@@ -2269,6 +2399,7 @@ fn index_fts_item(
     Ok(())
 }
 
+/// Removes an item's mapping from `search_index_map` so future FTS5 joins skip it.
 fn remove_fts_item(tx: &Connection, item_id: i64) -> CoreResult<()> {
     let existing: Option<i64> = tx
         .query_row(
@@ -2288,6 +2419,7 @@ fn remove_fts_item(tx: &Connection, item_id: i64) -> CoreResult<()> {
     Ok(())
 }
 
+/// Maps a SQLite summary query row (columns 0..=15) into a `ClipboardItemSummaryDto`.
 fn map_summary_row(row: &Row<'_>) -> rusqlite::Result<ClipboardItemSummaryDto> {
     let format_str: String = row.get(1)?;
     Ok(ClipboardItemSummaryDto {
@@ -2310,6 +2442,7 @@ fn map_summary_row(row: &Row<'_>) -> rusqlite::Result<ClipboardItemSummaryDto> {
     })
 }
 
+/// Dynamically typed bind parameter wrapper for building filtered SQL queries.
 #[derive(Debug, Clone)]
 enum SqlValue {
     Text(String),
@@ -2325,6 +2458,7 @@ impl rusqlite::ToSql for SqlValue {
     }
 }
 
+/// Builds a parameterized SQL `WHERE` clause and matching bind values from `HistoryFilterDto`.
 fn build_filter_clause(filter: &HistoryFilterDto, trashed: bool) -> (String, Vec<SqlValue>) {
     let mut clauses = Vec::new();
     let mut binds = Vec::new();
@@ -2388,6 +2522,7 @@ fn build_filter_clause(filter: &HistoryFilterDto, trashed: bool) -> (String, Vec
     (clauses.join(" AND "), binds)
 }
 
+/// Maps `SortBy` (or Trash view) to a safe static SQL `ORDER BY` expression.
 fn build_order_clause(sort_by: SortBy, trashed: bool) -> &'static str {
     if trashed {
         return "ci.deleted_at DESC, ci.id DESC";
@@ -2400,6 +2535,8 @@ fn build_order_clause(sort_by: SortBy, trashed: bool) -> &'static str {
     }
 }
 
+/// Reads a local image referenced by a `file_ref` item into a base64 data URL preview
+/// without copying bytes into ClipVault storage (strictly capped at 15 MB).
 fn read_image_file_preview(raw_path: &str) -> Option<String> {
     const MAX_PREVIEW_BYTES: u64 = 15 * 1024 * 1024;
     let path = Path::new(raw_path);
@@ -2420,8 +2557,9 @@ fn read_image_file_preview(raw_path: &str) -> Option<String> {
     Some(format!("data:{mime};base64,{}", BASE64.encode(bytes)))
 }
 
+/// Escapes a CSV field and neutralizes spreadsheet formula injection (`=`, `+`, `-`, `@`).
 fn csv_escape(value: &str) -> String {
-    // Prefix spreadsheet formula characters to mitigate CSV injection in Excel/Sheets
+    // Prefix spreadsheet formula characters with a single quote so Excel/Sheets treat the cell as text.
     let neutralized = match value.chars().next() {
         Some('=' | '+' | '-' | '@') => format!("'{value}"),
         _ => value.to_string(),
@@ -2430,6 +2568,7 @@ fn csv_escape(value: &str) -> String {
     format!("\"{escaped}\"")
 }
 
+/// Converts a `rusqlite::Error` into `CoreError::Storage`.
 fn map_db_err(err: rusqlite::Error) -> CoreError {
     CoreError::Storage(format!("Database error: {err}"))
 }

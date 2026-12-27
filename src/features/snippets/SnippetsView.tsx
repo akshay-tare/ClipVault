@@ -1,3 +1,6 @@
+/**
+ * @file Reusable text snippet library and editor supporting `{{variable}}` template placeholders.
+ */
 import { useEffect, useState } from 'react';
 import { Code2, Plus, Pin, Trash2, Copy, Save, Sparkles } from 'lucide-react';
 import type { SnippetItem } from '@/entities/types';
@@ -6,10 +9,15 @@ import { cn } from '@/shared/lib/cn';
 import { Button } from '@/shared/ui/Button';
 import { EmptyState } from '@/shared/ui/EmptyState';
 
+/** Props for the `SnippetsView` component. */
 interface SnippetsViewProps {
   onToast: (kind: 'info' | 'success' | 'error', text: string) => void;
 }
 
+/**
+ * Renders a split list/editor view for managing reusable snippets, detecting `{{variable}}`
+ * placeholders live, previewing variable inputs, and copying the rendered text to the clipboard.
+ */
 export function SnippetsView({ onToast }: SnippetsViewProps) {
   const [snippets, setSnippets] = useState<SnippetItem[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);

@@ -1,7 +1,20 @@
+//! Validation rules for ClipVault [`AppSettings`].
+//!
+//! Enforces safe ranges on storage limits, retention windows, UI enums, and
+//! uniqueness of global keyboard shortcuts before settings are saved.
+
 use crate::core::error::{CoreError, CoreResult};
 use crate::core::settings::models::AppSettings;
 use std::collections::HashSet;
 
+/// Validates all fields of `settings` before persisting them.
+///
+/// Checks enum allowlists (`theme`, `density`), numeric bounds for retention,
+/// item count, quota, payload sizes, and trash expiry, and ensures all four
+/// global shortcuts are non-empty and mutually distinct (case-insensitive).
+///
+/// # Errors
+/// Returns [`CoreError::InvalidInput`] describing the first violated rule.
 pub fn validate_settings(settings: &AppSettings) -> CoreResult<()> {
     if !matches!(settings.theme.as_str(), "dark" | "light" | "system") {
         return Err(CoreError::InvalidInput(
@@ -44,6 +57,7 @@ pub fn validate_settings(settings: &AppSettings) -> CoreResult<()> {
         ));
     }
 
+    // Normalize whitespace and casing so "Ctrl+Shift+H" and "ctrl+shift+h" collide properly.
     let bindings = [
         &settings.shortcut_quick_paste,
         &settings.shortcut_history,

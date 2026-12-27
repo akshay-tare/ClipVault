@@ -1,3 +1,7 @@
+/**
+ * @file Unit tests for `HistoryView` covering item rendering, regex toggling,
+ * selection callbacks, and inline regex validation errors.
+ */
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { HistoryView } from './HistoryView';

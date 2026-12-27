@@ -1,3 +1,7 @@
+/**
+ * @file Right-hand detail inspector for previewing a selected clipboard item,
+ * running paste/copy/transform actions, and managing its collections and tags.
+ */
 import { useEffect, useState } from 'react';
 import {
   Copy,
@@ -21,6 +25,7 @@ import { formatKindLabel } from '@/entities/format';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { cn } from '@/shared/lib/cn';
 
+/** Props for the `ItemInspector` preview pane. */
 interface ItemInspectorProps {
   detail: ClipboardItemDetail | null;
   collections: CollectionItem[];
@@ -36,6 +41,10 @@ interface ItemInspectorProps {
   onCollectionsChanged: () => void;
 }
 
+/**
+ * Renders full text, image, or file-reference previews alongside metadata,
+ * non-destructive transforms, collection toggles, and tag editing controls.
+ */
 export function ItemInspector({
   detail,
   collections,
@@ -54,6 +63,7 @@ export function ItemInspector({
   const [tags, setTags] = useState<string[]>([]);
   const [tagDraft, setTagDraft] = useState('');
 
+  // Fetch assigned collections and tags whenever the selected item changes; ignore stale responses.
   const itemId = detail?.summary.id ?? null;
   useEffect(() => {
     if (!itemId || isTrash) {

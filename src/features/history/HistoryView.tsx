@@ -1,3 +1,7 @@
+/**
+ * @file Searchable, filterable, date-grouped clipboard history list view.
+ * Shared across History, Pinned, Favorites, type-filtered views, and Trash.
+ */
 import { useRef, useEffect } from 'react';
 import {
   Search,
@@ -17,6 +21,7 @@ import { formatKindLabel } from '@/entities/format';
 import { Button } from '@/shared/ui/Button';
 import { EmptyState } from '@/shared/ui/EmptyState';
 
+/** Props for the `HistoryView` list component. */
 interface HistoryViewProps {
   title: string;
   items: ClipboardItemSummary[];
@@ -47,6 +52,10 @@ interface HistoryViewProps {
   onToggleBulkId?: (id: string) => void;
 }
 
+/**
+ * Displays clipboard entries grouped by day (or usage sort), with Ctrl/Cmd+F search focus,
+ * literal/regex matching, case sensitivity, format filter chips, and hover quick actions.
+ */
 export function HistoryView({
   title,
   items,
@@ -78,6 +87,7 @@ export function HistoryView({
 }: HistoryViewProps) {
   const searchInputRef = useRef<HTMLInputElement>(null);
 
+  // Bind Ctrl+F / Cmd+F globally to jump focus directly into the history search input.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
@@ -300,6 +310,7 @@ export function HistoryView({
                         role="button"
                         tabIndex={0}
                         onClick={(e) => {
+                          // Ctrl+Click / Cmd+Click toggles multi-select for bulk pin/delete actions.
                           if ((e.ctrlKey || e.metaKey) && onToggleBulkId) {
                             onToggleBulkId(item.id);
                           } else {
