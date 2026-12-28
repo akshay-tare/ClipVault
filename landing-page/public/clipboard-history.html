@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Clipboard History Manager – Fast, Encrypted &amp; Searchable | ClipVault</title>
+    <meta
+      name="description"
+      content="Never lose anything you copied again. ClipVault keeps a 100% local, SQLCipher-encrypted clipboard history on Windows, macOS & Linux with sub-millisecond FTS5 search, pinning, collections, and Quick Paste."
+    />
+    <meta
+      name="keywords"
+      content="clipboard history, clipboard history manager, Windows clipboard history, macOS clipboard history, Linux clipboard history, searchable clipboard history, encrypted clipboard history, persistent clipboard"
+    />
+    <link rel="canonical" href="https://akshay-tare.github.io/ClipVault/clipboard-history.html" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Clipboard History Manager – Fast, Encrypted & Searchable | ClipVault" />
+    <meta
+      property="og:description"
+      content="Keep a persistent, searchable, encrypted clipboard history on your device — with zero cloud tracking."
+    />
+    <meta property="og:url" content="https://akshay-tare.github.io/ClipVault/clipboard-history.html" />
+    <meta property="og:image" content="https://akshay-tare.github.io/ClipVault/screenshots/history.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="./seo-page.css" />
+  </head>
+  <body>
+    <header>
+      <div class="nav-wrap">
+        <a class="brand" href="./">ClipVault</a>
+        <nav>
+          <a href="./">Home</a>
+          <a href="./features.html">Features</a>
+          <a href="./clipboard-history.html" class="active">History</a>
+          <a href="./clipboard-sync.html">Sync</a>
+          <a href="./security.html">Security</a>
+          <a href="./guide.html">Guide</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <span class="badge">Persistent Local History</span>
+      <h1>A Smarter, Encrypted Clipboard History That Never Resets</h1>
+      <p class="lead">
+        Built-in OS clipboard history forgets old copies, clears after a reboot, and lacks real search.
+        ClipVault stores your clipboard history locally in an encrypted SQLCipher database so you can
+        find anything you copied in under a millisecond.
+      </p>
+
+      <div class="grid">
+        <div class="card">
+          <h3>Instant Full-Text &amp; Regex Search</h3>
+          <p>Powered by SQLite FTS5 (<code>unicode61</code>), literal search stays under <strong>1 ms warm p95</strong> even at 100,000 items. Switch to ReDoS-safe regex mode whenever you need pattern matching.</p>
+        </div>
+        <div class="card">
+          <h3>Filter by Type, App &amp; Date</h3>
+          <p>Narrow history down to Text, Code, Links, Images, or Files. Combine date chips (Today / Last 7 days), source-app dropdowns, and one-click <strong>Saved Filter Presets</strong>.</p>
+        </div>
+        <div class="card">
+          <h3>Pin, Favorite &amp; Organize</h3>
+          <p>Pin everyday commands, mark favorites, group items into Collections, and add custom tags. Multi-select with <code>Ctrl+Click</code> for bulk pin or delete actions.</p>
+        </div>
+        <div class="card">
+          <h3>Safe File &amp; Image History</h3>
+          <p>Captures screenshots and PNG images directly, and stores File Explorer copies (<code>CF_HDROP</code>) as path references with read-only previews up to 15 MB.</p>
+        </div>
+      </div>
+
+      <h2>Why Keep Clipboard History Encrypted?</h2>
+      <p>
+        Over the course of a normal workday, your clipboard holds API tokens, passwords, private
+        emails, code snippets, and confidential links. Storing that history in plaintext exposes it
+        to any tool or backup reading your disk.
+      </p>
+      <ul>
+        <li><strong>SQLCipher AES-256 encryption:</strong> Every database page is encrypted at rest — fail-closed with no plaintext fallback.</li>
+        <li><strong>OS key protection or passphrase:</strong> Unlock seamlessly with Windows DPAPI or switch to Argon2id passphrase mode in Settings.</li>
+        <li><strong>Automatic privacy gates:</strong> Respects confidential clipboard flags, per-app exclusions, Private mode, and best-effort secret detection.</li>
+      </ul>
+
+      <h2>Recall Without Leaving Your Keyboard</h2>
+      <p>
+        Press <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Space</kbd> anywhere to open the draggable
+        <strong>Quick Paste</strong> overlay, filter your clipboard history as you type, and press
+        <kbd>Enter</kbd> to paste — or choose <strong>Paste as plain text</strong> to strip formatting.
+      </p>
+
+      <div class="cta-box">
+        <div>
+          <h3>Upgrade your clipboard history today</h3>
+          <p style="margin: 4px 0 0;">Free, open-source, MIT-licensed installers for Windows, macOS &amp; Linux.</p>
+        </div>
+        <a class="btn" href="https://github.com/akshay-tare/ClipVault/releases/tag/v0.3.0">Download ClipVault v0.3.0</a>
+      </div>
+    </main>
+
+    <footer>
+      <a href="./">Home</a>
+      <a href="./features.html">Features</a>
+      <a href="./clipboard-history.html">Clipboard History</a>
+      <a href="./clipboard-sync.html">Clipboard Sync</a>
+      <a href="./security.html">Security</a>
+      <a href="./comparison.html">Compare</a>
+      <a href="./guide.html">Guide</a>
+      <a href="https://github.com/akshay-tare/ClipVault">GitHub</a>
+      <a href="https://buymeacoffee.com/akshaytare">Buy Me a Coffee</a>
+    </footer>
+  </body>
+</html>
