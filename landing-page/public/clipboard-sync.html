@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Clipboard Sync vs Local-First Encryption – Why ClipVault Skips the Cloud</title>
+    <meta
+      name="description"
+      content="Looking for clipboard sync? Learn the privacy trade-offs of cloud clipboard sync vs local-first encrypted storage, and how to move your ClipVault data safely with encrypted age backups."
+    />
+    <meta
+      name="keywords"
+      content="clipboard sync, secure clipboard sync, encrypted clipboard sync, cloud clipboard privacy, local clipboard manager, offline clipboard backup, cross-device clipboard, ClipVault backup"
+    />
+    <link rel="canonical" href="https://akshay-tare.github.io/ClipVault/clipboard-sync.html" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Clipboard Sync vs Local-First Encryption | ClipVault" />
+    <meta
+      property="og:description"
+      content="Why ClipVault intentionally skips cloud clipboard sync — and how encrypted age backups let you move history safely on your own terms."
+    />
+    <meta property="og:url" content="https://akshay-tare.github.io/ClipVault/clipboard-sync.html" />
+    <meta property="og:image" content="https://akshay-tare.github.io/ClipVault/screenshots/privacy.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="./seo-page.css" />
+  </head>
+  <body>
+    <header>
+      <div class="nav-wrap">
+        <a class="brand" href="./">ClipVault</a>
+        <nav>
+          <a href="./">Home</a>
+          <a href="./features.html">Features</a>
+          <a href="./clipboard-history.html">History</a>
+          <a href="./clipboard-sync.html" class="active">Sync</a>
+          <a href="./security.html">Security</a>
+          <a href="./guide.html">Guide</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <span class="badge">Zero Cloud · By Design</span>
+      <h1>Clipboard Sync vs. Local-First Security</h1>
+      <p class="lead">
+        Most clipboard sync apps upload every copy you make to a remote server so it can appear on
+        another device. ClipVault deliberately chooses a different model: <strong>100% local, zero
+        cloud sync, and encrypted portable backups</strong> you control completely.
+      </p>
+
+      <h2>The Hidden Risk of Automatic Cloud Clipboard Sync</h2>
+      <p>
+        Unlike a notes app where you consciously decide what to save, your clipboard captures
+        everything automatically — often before you even think about it:
+      </p>
+      <ul>
+        <li>One-time passwords, API keys, SSH private keys, and session tokens</li>
+        <li>Internal company URLs, customer emails, and draft messages</li>
+        <li>Screenshots of private dashboards or documents</li>
+      </ul>
+      <p>
+        When automatic clipboard sync is turned on, all of that sensitive data leaves your device
+        in the background and becomes tied to a cloud account, server retention policy, or third-party
+        breach surface.
+      </p>
+
+      <h2>Compare the Two Approaches</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Trade-Off</th>
+            <th>Automatic Cloud Clipboard Sync</th>
+            <th>ClipVault (Local-First + <code>age</code> Backup)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Data leaves your device?</strong></td>
+            <td>Yes — continuously in the background</td>
+            <td><strong>Never</strong> — zero backend, zero telemetry</td>
+          </tr>
+          <tr>
+            <td><strong>Account or subscription required?</strong></td>
+            <td>Usually yes</td>
+            <td><strong>No</strong> — MIT open source</td>
+          </tr>
+          <tr>
+            <td><strong>Works completely offline?</strong></td>
+            <td>Degrades or stops syncing</td>
+            <td><strong>100% offline</strong> always</td>
+          </tr>
+          <tr>
+            <td><strong>Moving history to another PC</strong></td>
+            <td>Automatic via vendor servers</td>
+            <td>Manual encrypted <code>.cvbak.age</code> export &amp; restore</td>
+          </tr>
+          <tr>
+            <td><strong>Encryption at rest</strong></td>
+            <td>Depends on vendor implementation</td>
+            <td>SQLCipher AES-256 + <code>CVE1</code> AES-256-GCM</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2>How to Safely Transfer History Between Devices</h2>
+      <p>
+        When you upgrade laptops or want your pinned snippets on a second machine, ClipVault gives
+        you an explicit, encrypted handoff instead of background cloud sync:
+      </p>
+      <ol>
+        <li>Open <strong>Settings → Backup</strong> and export an encrypted <code>.cvbak.age</code> archive protected by a strong passphrase.</li>
+        <li>Move the file directly via USB drive, AirDrop, Syncthing, or your own private encrypted storage.</li>
+        <li>Open ClipVault on the second device and restore the archive using your passphrase. Duplicates are skipped automatically.</li>
+      </ol>
+
+      <div class="cta-box">
+        <div>
+          <h3>Want clipboard power without cloud risk?</h3>
+          <p style="margin: 4px 0 0;">Keep your clipboard encrypted on your own device with ClipVault v0.3.0.</p>
+        </div>
+        <a class="btn" href="https://github.com/akshay-tare/ClipVault/releases/tag/v0.3.0">Download ClipVault v0.3.0</a>
+      </div>
+    </main>
+
+    <footer>
+      <a href="./">Home</a>
+      <a href="./features.html">Features</a>
+      <a href="./clipboard-history.html">Clipboard History</a>
+      <a href="./clipboard-sync.html">Clipboard Sync</a>
+      <a href="./security.html">Security</a>
+      <a href="./comparison.html">Compare</a>
+      <a href="./guide.html">Guide</a>
+      <a href="https://github.com/akshay-tare/ClipVault">GitHub</a>
+      <a href="https://buymeacoffee.com/akshaytare">Buy Me a Coffee</a>
+    </footer>
+  </body>
+</html>

@@ -144,6 +144,8 @@ export function App() {
           >
             <div className="flex flex-col gap-3 text-[14.5px] text-[var(--muted)]">
               <a href={`${base}features.html`} onClick={() => setMobileMenuOpen(false)} className="hover:text-[var(--text)]">Features</a>
+              <a href={`${base}clipboard-history.html`} onClick={() => setMobileMenuOpen(false)} className="hover:text-[var(--text)]">Clipboard History</a>
+              <a href={`${base}clipboard-sync.html`} onClick={() => setMobileMenuOpen(false)} className="hover:text-[var(--text)]">Clipboard Sync</a>
               <a href={`${base}security.html`} onClick={() => setMobileMenuOpen(false)} className="hover:text-[var(--text)]">Security</a>
               <a href={`${base}comparison.html`} onClick={() => setMobileMenuOpen(false)} className="hover:text-[var(--text)]">Compare</a>
               <a href={`${base}guide.html`} onClick={() => setMobileMenuOpen(false)} className="hover:text-[var(--text)]">Guide</a>
@@ -470,6 +472,8 @@ export function App() {
           <span>ClipVault v0.3.0 — Local-first encrypted clipboard manager</span>
           <div className="flex flex-wrap gap-6">
             <a href={`${import.meta.env.BASE_URL}features.html`} className="hover:text-[var(--text)]">Features</a>
+            <a href={`${import.meta.env.BASE_URL}clipboard-history.html`} className="hover:text-[var(--text)]">Clipboard History</a>
+            <a href={`${import.meta.env.BASE_URL}clipboard-sync.html`} className="hover:text-[var(--text)]">Clipboard Sync</a>
             <a href={`${import.meta.env.BASE_URL}security.html`} className="hover:text-[var(--text)]">Security</a>
             <a href={`${import.meta.env.BASE_URL}comparison.html`} className="hover:text-[var(--text)]">Compare</a>
             <a href={`${import.meta.env.BASE_URL}guide.html`} className="hover:text-[var(--text)]">Guide</a>
